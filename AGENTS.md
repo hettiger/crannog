@@ -11,7 +11,9 @@ All relevant commands are in the `Makefile`:
   `git describe`)
 - Check: `make check` (`gofmt -l .` must report nothing, `go vet`, `go test`).
   On macOS the tests run in Seatbelt (ADR 0030); a plain `go test` fails
-  there.
+  there. In this repository's crannog (Linux, `.crannog/`), `make check`
+  and `make build` work as they are; Go there is pinned by `GO_VERSION` in
+  `.crannog/container/Dockerfile`.
 - Install: `make install` (`install.sh --local`: installs this checkout)
 - Format: `make fmt`
 - Third-party licenses: `make THIRD_PARTY_NOTICES`

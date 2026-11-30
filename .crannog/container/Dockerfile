@@ -12,6 +12,21 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/* \
  && ln -s /usr/bin/fdfind /usr/local/bin/fd
 
+# C.UTF-8 ships with libc: Powerlevel10k and lsd need a UTF-8 locale.
+ENV LANG=C.UTF-8
+
+# --- Tools -------------------------------------------------------------------
+# For agents: jq, make, a C toolchain (cgo, go test -race), shellcheck,
+# python3 for scripts. For people in a session: fzf, zoxide, lsd, bat, htop,
+# vi and zsh plugins, see zshrc.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      jq make gcc libc6-dev file tree patch shellcheck python3 \
+      fzf zoxide lsd bat htop vim-tiny \
+      zsh-autosuggestions zsh-syntax-highlighting \
+ && rm -rf /var/lib/apt/lists/* \
+ && ln -s /usr/bin/batcat /usr/local/bin/bat
+
 # The agent user. The crannog is the security boundary, so the agent may use
 # sudo, e.g. to install packages.
 RUN useradd -m -s /bin/zsh -u 1000 agent \
@@ -33,6 +48,40 @@ RUN set -eu; \
     tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1 \
       --exclude CHANGELOG.md --exclude README.md --exclude LICENSE; \
     rm /tmp/node.tar.xz
+
+# --- Go ----------------------------------------------------------------------
+# Pinned: go.mod's go line must not be newer, GOTOOLCHAIN=local in config.yml
+# (the proxy does not allow toolchain downloads). The checksum comes from
+# go.dev's download list.
+ARG GO_VERSION=1.27.4
+RUN set -eu; \
+    file="go${GO_VERSION}.linux-$(dpkg --print-architecture).tar.gz"; \
+    sum="$(curl -fsSL 'https://go.dev/dl/?mode=json&include=all' \
+      | jq -r --arg f "$file" '.[].files[] | select(.filename == $f) | .sha256')"; \
+    [ -n "$sum" ]; \
+    curl -fsSL "https://dl.google.com/go/$file" -o /tmp/go.tar.gz; \
+    echo "$sum  /tmp/go.tar.gz" | sha256sum -c -; \
+    tar -xzf /tmp/go.tar.gz -C /usr/local; \
+    rm /tmp/go.tar.gz
+ENV PATH="/usr/local/go/bin:/home/agent/go/bin:${PATH}"
+
+# --- Shell -------------------------------------------------------------------
+# Powerlevel10k and fzf-tab are not in Debian: tags, checked against their
+# commits. gitstatusd, which Powerlevel10k would download from GitHub on the
+# first prompt, is fetched now; its installer verifies the checksum.
+RUN set -eu; \
+    dir=/usr/local/share/zsh/plugins; \
+    clone() { \
+      git -c advice.detachedHead=false clone -q --depth 1 --branch "$2" \
+        "https://github.com/$1.git" "$dir/${1#*/}"; \
+      [ "$(git -C "$dir/${1#*/}" rev-parse HEAD)" = "$3" ]; \
+      rm -rf "$dir/${1#*/}/.git"; \
+    }; \
+    clone romkatv/powerlevel10k v1.21.0 50a35cc8d9f1488d18fb8aea6cddcfc31189cc9f; \
+    clone Aloxaf/fzf-tab v1.3.0 d7e0234614dbe5369fdd760907d12c0e05a4dccc; \
+    GITSTATUS_CACHE_DIR="$dir/powerlevel10k/gitstatus/usrbin" \
+      "$dir/powerlevel10k/gitstatus/install" -f
+COPY --chown=agent:agent zshrc /home/agent/.zshrc
 
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod 0755 /usr/local/bin/entrypoint.sh

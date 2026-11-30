@@ -65,6 +65,13 @@ env:
   PLAYWRIGHT_BROWSERS_PATH: /home/agent/.crannog/cache/ms-playwright
   # Without this, one crannog removes browsers another one uses.
   PLAYWRIGHT_SKIP_BROWSER_GC: "1"
+  GOMODCACHE: /home/agent/.crannog/cache/go/mod
+  GOCACHE: /home/agent/.crannog/cache/go/build
+
+  # Go uses the image's toolchain and never downloads another: the proxy
+  # does not allow storage.googleapis.com, where toolchains come from. A
+  # newer go line in go.mod needs GO_VERSION raised in the Dockerfile.
+  GOTOOLCHAIN: local
 
 mounts:
   # Shared by all crannogs of this repository. The agents' instructions

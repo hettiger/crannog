@@ -1,0 +1,62 @@
+# Interactive zsh of the agent user, for people in a session or over SSH:
+# Powerlevel10k prompt, fzf, fzf-tab, zoxide and lsd. Agents run their
+# commands in non-interactive shells and get none of it, e.g. no ls alias.
+[[ -o interactive ]] || return
+
+# Powerlevel10k instant prompt. Keep it close to the top: code that may ask
+# for input goes above it, everything else below.
+if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
+  source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
+fi
+
+plugins=/usr/local/share/zsh/plugins
+
+# History and zoxide's database in /state: they survive rebuilds of the
+# crannog and are not shared with other crannogs.
+HISTFILE=/state/zsh_history
+HISTSIZE=100000
+SAVEHIST=100000
+setopt extended_history hist_ignore_all_dups hist_ignore_space share_history
+export _ZO_DATA_DIR=/state/zoxide
+
+setopt auto_cd interactive_comments
+bindkey -e
+
+# Completion. fzf-tab loads after compinit and before the widgets that wrap
+# others (autosuggestions, syntax highlighting).
+autoload -Uz compinit
+compinit -d "${XDG_CACHE_HOME:-$HOME/.cache}/zcompdump"
+zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
+zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
+zstyle ':completion:*:descriptions' format '[%d]'
+zstyle ':completion:*' menu no
+zstyle ':fzf-tab:complete:(cd|__zoxide_z):*' fzf-preview 'lsd -1 --color=always $realpath'
+source $plugins/fzf-tab/fzf-tab.plugin.zsh
+
+# fzf: Ctrl-R history, Ctrl-T files, Alt-C directories.
+export FZF_DEFAULT_COMMAND='fd --type f --hidden --exclude .git'
+export FZF_CTRL_T_COMMAND=$FZF_DEFAULT_COMMAND
+export FZF_ALT_C_COMMAND='fd --type d --hidden --exclude .git'
+source <(fzf --zsh)
+
+# zoxide: z and zi.
+eval "$(zoxide init zsh)"
+
+alias ls='lsd'
+alias l='lsd -l'
+alias ll='lsd -l'
+alias la='lsd -lA'
+alias lt='lsd --tree'
+
+source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+
+# Prompt: ~/.p10k.zsh if there is one (p10k configure writes it, a rebuild
+# removes it), else Powerlevel10k's lean style.
+source $plugins/powerlevel10k/powerlevel10k.zsh-theme
+if [[ -r ~/.p10k.zsh ]]; then
+  source ~/.p10k.zsh
+else
+  source $plugins/powerlevel10k/config/p10k-lean.zsh
+fi
+unset plugins
