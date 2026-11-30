@@ -49,6 +49,14 @@ env:
   NODE_EXTRA_CA_CERTS: /etc/crannog/ca.crt
   CODEX_CA_CERTIFICATE: /etc/crannog/ca.crt
 
+  # Claude Code's subscription token, from `claude setup-token`, never
+  # enters the crannog: Claude Code sends this placeholder, the proxy swaps
+  # it for the secret claude-subscription-token (see iron-proxy.yaml).
+  # Set it on the host with crannog secret set claude-subscription-token.
+  # The placeholder starts like a real token, as Claude Code checks the
+  # prefix in places. It takes precedence over a login in the agent home.
+  CLAUDE_CODE_OAUTH_TOKEN: sk-ant-oat01-proxy-claude-subscription-token
+
   # Agent homes: login, settings and history, shared by all crannogs.
   CLAUDE_CONFIG_DIR: /home/agent/.crannog/agents/claude
   CODEX_HOME: /home/agent/.crannog/agents/codex
