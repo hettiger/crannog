@@ -53,12 +53,8 @@ alias vim='nvim'
 source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
 source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 
-# Prompt: ~/.p10k.zsh if there is one (p10k configure writes it, a rebuild
-# removes it), else Powerlevel10k's lean style.
+# Prompt: ~/.p10k.zsh comes from p10k.zsh next to this file. p10k configure
+# overwrites it; a rebuild restores it.
 source $plugins/powerlevel10k/powerlevel10k.zsh-theme
-if [[ -r ~/.p10k.zsh ]]; then
-  source ~/.p10k.zsh
-else
-  source $plugins/powerlevel10k/config/p10k-lean.zsh
-fi
+source ~/.p10k.zsh
 unset plugins

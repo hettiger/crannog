@@ -115,6 +115,7 @@ RUN set -eu; \
     GITSTATUS_CACHE_DIR="$dir/powerlevel10k/gitstatus/usrbin" \
       "$dir/powerlevel10k/gitstatus/install" -f
 COPY --chown=agent:agent zshrc /home/agent/.zshrc
+COPY --chown=agent:agent p10k.zsh /home/agent/.p10k.zsh
 
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod 0755 /usr/local/bin/entrypoint.sh
