@@ -50,17 +50,23 @@ transforms:
   # Secrets: the agent sends a placeholder, the proxy swaps it for the value
   # of the file. Give every rule require_tls: true, so a request over plain
   # HTTP keeps the placeholder and the secret never travels in clear text.
-  # Example for the GitHub CLI, with GH_TOKEN=proxy-github in the crannog and
-  # the token set with crannog secret set github-token:
+  # Example for Claude Code's subscription token, with
+  # CLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat01-proxy-claude-subscription-token in
+  # the crannog (config.yml) and the token from `claude setup-token` set
+  # with crannog secret set claude-subscription-token. Claude Code sends it
+  # as a bearer token to the API and to the MCP proxy of claude.ai's
+  # connectors.
   # - name: secrets
   #   config:
   #     secrets:
-  #       - source: { type: file, path: /run/secrets/github-token }
+  #       - source: { type: file, path: /run/secrets/claude-subscription-token }
   #         replace:
-  #           proxy_value: proxy-github
+  #           proxy_value: sk-ant-oat01-proxy-claude-subscription-token
   #           match_headers: [Authorization]
   #         rules:
-  #           - host: api.github.com
+  #           - host: api.anthropic.com
+  #             require_tls: true
+  #           - host: mcp-proxy.anthropic.com
   #             require_tls: true
 log:
   level: info

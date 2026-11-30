@@ -33,10 +33,35 @@ digit and has at most 128 characters. `iron-proxy.yaml` uses it as
 - name: secrets
   config:
     secrets:
-      - source: { type: file, path: /run/secrets/github-token }
-        replace: { proxy_value: proxy-github, match_headers: [Authorization] }
-        rules: [{ host: api.github.com, require_tls: true }]
+      - source: { type: file, path: /run/secrets/claude-subscription-token }
+        replace:
+          proxy_value: sk-ant-oat01-proxy-claude-subscription-token
+          match_headers: [Authorization]
+        rules:
+          - host: api.anthropic.com
+            require_tls: true
 ```
+
+### Example: Claude Code's subscription token
+
+The token never enters the crannog: the crannog has only a placeholder,
+the proxy swaps it for the secret. This repository's `.crannog/` works
+this way, and the default preset has the same as a commented example
+(`config.yml` and `iron-proxy.yaml`).
+
+1. Create the token with `claude setup-token`. It needs no host
+   installation: run it in a crannog, e.g. with
+   `crannog checkout -- zsh`, which opens a shell instead of the session
+   command. It prints the token once; copy it.
+2. Set it on the host: `crannog secret set claude-subscription-token`
+   (hidden input, or a pipe).
+3. Name the placeholder in `config.yml` as `CLAUDE_CODE_OAUTH_TOKEN`. It
+   must start like a real token (`sk-ant-oat01-`), as Claude Code checks
+   the prefix in places. It takes precedence over a login in the agent
+   home.
+4. Add the rule above to `iron-proxy.yaml`, for `api.anthropic.com` and
+   `mcp-proxy.anthropic.com` (claude.ai's connectors), and
+   [apply](apply.md) the changes.
 
 ## Behavior
 
