@@ -17,12 +17,12 @@ ENV LANG=C.UTF-8
 
 # --- Tools -------------------------------------------------------------------
 # For agents: jq, make, a C toolchain (cgo, go test -race), shellcheck,
-# python3 for scripts. For people in a session: fzf, zoxide, lsd, bat, htop,
-# vi and zsh plugins, see zshrc.
+# python3 for scripts. For people in a session: fzf, zoxide, lsd, bat, htop
+# and zsh plugins, see zshrc.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       jq make gcc libc6-dev file tree patch shellcheck python3 \
-      fzf zoxide lsd bat htop vim-tiny \
+      fzf zoxide lsd bat htop \
       zsh-autosuggestions zsh-syntax-highlighting \
  && rm -rf /var/lib/apt/lists/* \
  && ln -s /usr/bin/batcat /usr/local/bin/bat
@@ -64,6 +64,39 @@ RUN set -eu; \
     tar -xzf /tmp/go.tar.gz -C /usr/local; \
     rm /tmp/go.tar.gz
 ENV PATH="/usr/local/go/bin:/home/agent/go/bin:${PATH}"
+
+# gopls, built with the Go above, with throwaway caches.
+ARG GOPLS_VERSION=0.24.0
+RUN GOTOOLCHAIN=local GOBIN=/usr/local/bin \
+    GOMODCACHE=/tmp/go-mod GOCACHE=/tmp/go-build \
+    go install "golang.org/x/tools/gopls@v${GOPLS_VERSION}" \
+ && rm -rf /tmp/go-mod /tmp/go-build
+
+# golangci-lint from its release, as its docs recommend (go install is
+# unsupported). The checksum is the release's, for linux-arm64 like Node.js.
+ARG GOLANGCI_LINT_VERSION=2.15.0
+ARG GOLANGCI_LINT_SHA256=b4d8f17068b35ee6060cc2f69a16fb48740d706fbba81661c318649c114a6998
+RUN set -eu; \
+    name="golangci-lint-${GOLANGCI_LINT_VERSION}-linux-arm64"; \
+    curl -fsSL "https://github.com/golangci/golangci-lint/releases/download/v${GOLANGCI_LINT_VERSION}/$name.tar.gz" \
+      -o /tmp/golangci-lint.tar.gz; \
+    echo "${GOLANGCI_LINT_SHA256}  /tmp/golangci-lint.tar.gz" | sha256sum -c -; \
+    tar -xzf /tmp/golangci-lint.tar.gz -C /usr/local/bin --strip-components=1 \
+      "$name/golangci-lint"; \
+    rm /tmp/golangci-lint.tar.gz
+
+# --- Neovim ------------------------------------------------------------------
+# Not in Debian trixie. From its release; the checksum is the one GitHub
+# shows for the asset. Plugin managers cannot reach GitHub from the crannog.
+ARG NVIM_VERSION=0.12.6
+ARG NVIM_SHA256=8f1f64a0bdb97247034038c3823c6cbad5bdf9ecd5751b85494b71c3ee04c815
+RUN set -eu; \
+    curl -fsSL "https://github.com/neovim/neovim/releases/download/v${NVIM_VERSION}/nvim-linux-arm64.tar.gz" \
+      -o /tmp/nvim.tar.gz; \
+    echo "${NVIM_SHA256}  /tmp/nvim.tar.gz" | sha256sum -c -; \
+    tar -xzf /tmp/nvim.tar.gz -C /usr/local --strip-components=1; \
+    rm /tmp/nvim.tar.gz
+ENV EDITOR=nvim VISUAL=nvim
 
 # --- Shell -------------------------------------------------------------------
 # Powerlevel10k and fzf-tab are not in Debian: tags, checked against their

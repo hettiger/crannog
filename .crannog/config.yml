@@ -67,6 +67,7 @@ env:
   PLAYWRIGHT_SKIP_BROWSER_GC: "1"
   GOMODCACHE: /home/agent/.crannog/cache/go/mod
   GOCACHE: /home/agent/.crannog/cache/go/build
+  GOLANGCI_LINT_CACHE: /home/agent/.crannog/cache/golangci-lint
 
   # Go uses the image's toolchain and never downloads another: the proxy
   # does not allow storage.googleapis.com, where toolchains come from. A
