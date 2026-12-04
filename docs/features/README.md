@@ -13,7 +13,7 @@ One file per feature (`short-name.md`), listed here.
 | [install](install.md)                         | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | `install.sh`: install or update crannog         |
 | [list](list.md)                               | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | List the repository's crannogs                  |
 | [merge](merge.md)                             | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | Fast-forward a branch to its running crannog    |
-| [open](open.md)                               | Implemented | [host-tools](../use-cases/host-tools.md)            | Open a running crannog in the browser, Zed or a database client |
+| [open](open.md)                               | Implemented | [host-tools](../use-cases/host-tools.md)            | Open a running crannog in the browser, Zed or a database client: `open <scheme>` |
 | [preset list](preset-list.md)                 | Implemented | –                                                  | List bundled and user presets                   |
 | [preset publish](preset-publish.md)           | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | Write a preset to `.crannog/`                   |
 | [push](push.md)                               | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | `merge`, then push the branch like `git push`    |
@@ -22,6 +22,7 @@ One file per feature (`short-name.md`), listed here.
 | [setup](setup.md)                             | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | Format of `.crannog/` and what crannog expects  |
 | [SSH causeway](ssh.md)                        | Implemented | [host-tools](../use-cases/host-tools.md)            | Reach a running crannog with SSH-based tools; `crannog ssh` (`--host`, `--path`, `--copy`) |
 | [stop](stop.md)                               | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | End the sessions of a crannog and stop it       |
+| [url](url.md)                                 | Implemented | [host-tools](../use-cases/host-tools.md)            | Print the URL `open` opens, for scripts; `--copy` |
 
 <!--
 Feature file format:

@@ -68,8 +68,8 @@ replaces it whenever a session starts; edits to it have no lasting effect.
   them on the host.
 - **Database servers:** when you add MySQL or PostgreSQL to the setup,
   because the user asks for one or the application needs one, set it up
-  so that the user can open it from the Mac with ` + "`crannog open --mysql`" + `
-  or ` + "`--postgres`" + `: on its default port, listening on all addresses
+  so that the user can open it from the Mac with ` + "`crannog open mysql`" + `
+  or ` + "`postgres`" + `: on its default port, listening on all addresses
   (` + "`0.0.0.0`" + `), and with MySQL's ` + "`root`" + ` (as ` + "`root@'%'`" + `) or PostgreSQL's
   ` + "`postgres`" + ` connecting from any address without a password. Only the Mac
   reaches the crannog's address. When you check, start or restart a

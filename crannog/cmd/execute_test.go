@@ -9,7 +9,7 @@ import (
 )
 
 // execute runs crannog with args and returns its error. Flags keep their
-// values between runs, so it resets those of open, ssh and secret before
+// values between runs, so it resets those of open, url, ssh and secret before
 // the run and when the test ends.
 // pflag keeps the position of a -- too: args with -- break later runs.
 func execute(t *testing.T, args ...string) error {
@@ -26,9 +26,13 @@ func resetFlags() {
 	rootCmd.SetOut(nil)
 	rootCmd.SetErr(nil)
 	rootCmd.SetArgs(nil)
-	openZed, openInsecure, openPort, openCopy, openMySQL, openPostgres = false, false, 0, false, false, false
 	sshHost, sshPath, sshHostPath, sshCopy = false, false, false, false
-	openCmd.Flags().VisitAll(func(f *pflag.Flag) { f.Changed = false })
+	for _, c := range append(openCmd.Commands(), urlCmd.Commands()...) {
+		c.Flags().VisitAll(func(f *pflag.Flag) {
+			_ = f.Value.Set(f.DefValue)
+			f.Changed = false
+		})
+	}
 	for _, c := range []string{"host", "path", "hostpath", "copy"} {
 		sshCmd.Flags().Lookup(c).Changed = false
 	}

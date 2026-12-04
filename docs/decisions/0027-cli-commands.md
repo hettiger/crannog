@@ -28,9 +28,10 @@ the state, it does without a command.
   | `crannog push [branch]` | Does `merge`, then pushes `branch` where `git push` would push it |
   | `crannog ssh [branch] [-- command...]` | Opens a shell over SSH in the running crannog of `branch`, or runs a command there |
   | `crannog ssh [branch] -H` / `-p` / `-Hp` [`-c`] | Prints the crannog's SSH host, the repository's path in it, or `<host>:<path>`; copies it to the clipboard |
-  | `crannog open [branch] [-c]` | Opens the running crannog of `branch` in the browser, or copies the URL |
-  | `crannog open [branch] --zed [-c]` | Opens the repository in the running crannog of `branch` in Zed, or copies the URL |
-  | `crannog open [branch] --mysql` / `--postgres` [`-p <port>`] [`-c`] | Opens the database server in the running crannog of `branch` in a database client, or copies the URL |
+  | `crannog open https\|http [branch] [-p <port>]` | Opens the running crannog of `branch` in the browser |
+  | `crannog open zed [branch]` | Opens the repository in the running crannog of `branch` in Zed |
+  | `crannog open mysql\|postgres [branch] [-p <port>]` | Opens the database server in the running crannog of `branch` in a database client |
+  | `crannog url <scheme> [branch] [-p <port>] [-c]` | Prints the URL `open` opens; copies it to the clipboard |
   | `crannog preset publish [name]` | Writes a preset to `.crannog/` |
   | `crannog preset add [name]` | Saves the repository's `.crannog/` as a user preset |
   | `crannog preset list` | Lists all presets, bundled and user |
@@ -64,17 +65,31 @@ the state, it does without a command.
   rsync, editors connected by hand); they only need the crannog to
   exist. `--copy` (`-c`, e.g. `-cHp`) also puts it on the clipboard. `-h` stays the help, as
   in every command.
-- **`open`** opens a running crannog on the host, only through URLs that
-  macOS hands to an app (`/usr/bin/open`): in the browser at the crannog's
-  address on its internal network, which the Mac reaches (`https://`, or
-  `http://` with `--insecure`/`-i`, `--port`/`-p` for another port), or in Zed with
-  `--zed` (`zed://ssh/…`, needs the `Include` in `~/.ssh/config`),
-  or in a database client with `--mysql` or `--postgres`
-  (`mysql://root@…:3306`, `postgres://postgres@…:5432`, `--port` for
-  another port). Before the browser or the database client opens, crannog
-  checks that something accepts a TCP connection there and fails
-  otherwise; the server is the setup's business.
-- **Databases by a fixed convention:** `--mysql` and `--postgres` connect
+- **`open <scheme>`** opens a running crannog on the host, only through
+  URLs that macOS hands to an app (`/usr/bin/open`). The scheme is a
+  subcommand: `https` and `http` open the browser at the crannog's
+  address on its internal network, which the Mac reaches, `zed` the
+  repository in Zed (`zed://ssh/…`, needs the `Include` in
+  `~/.ssh/config`), `mysql` and `postgres` a database client
+  (`mysql://root@…:3306`, `postgres://postgres@…:5432`). `--port`/`-p`
+  chooses another port, for every scheme with one (not `zed`). Before
+  the browser or the database client opens, crannog checks that
+  something accepts a TCP connection there and fails otherwise; the
+  server is the setup's business. Before Zed opens, it checks what
+  `ssh` checks. `open` says what it opened, with crannog's messages.
+- **Schemes are named after the URL scheme** that crannog opens; new
+  targets follow this convention. The scheme comes first, then the
+  branch (`crannog open zed feature/x`), which defaults to the
+  checked-out one for every scheme: each crannog has its own servers.
+  The scheme is required: `open` and `url` without one show their help
+  with the list of schemes.
+- **`url <scheme>`** prints the URL `open` would open, the raw URL on
+  stdout, for pipes and subshells (`curl "$(crannog url https)/health"`);
+  `--copy`/`-c` also puts it on the clipboard. It checks only what the
+  URL is built from: `https`, `http`, `mysql` and `postgres` need the
+  crannog to run, for its address, but nothing has to answer; `zed`
+  needs only the crannog to exist, not the `Include`.
+- **Databases by a fixed convention:** `mysql` and `postgres` connect
   as the server's superuser without a password, MySQL's `root` and
   PostgreSQL's `postgres`, which exists without setup. The managed
   instructions block ([ADR 0029](0029-managed-instructions-block.md))
@@ -82,9 +97,9 @@ the state, it does without a command.
   to the setup, and to keep them so when they check or restart them:
   default port, all addresses, that user without a password. Only the Mac reaches the
   crannog's address, so a database open to it is acceptable for
-  development. The URL names no database; the client shows them all. `open` prints the URL; `--copy`/`-c` copies it instead of
-  opening it, after the same checks. Tools without such a URL are connected by hand with
-  `ssh --host`. There are no commands to close a tool: that is done in
+  development. The URL names no database; the client shows them all.
+  Tools without such a URL are connected by hand with `ssh --host`.
+  There are no commands to close a tool: that is done in
   the tool.
 - **`merge`** fetches the branches of the running crannog of `branch`
   and fast-forwards `branch` to the crannog's branch of the same name,
@@ -117,16 +132,18 @@ the state, it does without a command.
   keep it short.
 - **Completion:** Cobra's `completion` command. A command's first argument
   completes to what can work there: `checkout` to the local branches,
-  `apply`, `stop`, `destroy`, `merge`, `push`, `ssh` and `open` to the start branches
-  of the repository's crannogs, running or not, `preset publish` to the
+  `apply`, `stop`, `destroy`, `merge`, `push`, `ssh` and the scheme
+  subcommands of `open` and `url` to the start branches of the
+  repository's crannogs, running or not, `preset publish` to the
   preset names, `secret` to the names of the secrets and after `-c` or
   `-a` to the start branches. Completion is fast and has no side effects
   beyond opening `~/.crannog` (which creates the empty directory) and, for
   secret names, unlocking crannog's keychain, which is harmless
   ([ADR 0033](0033-proxy-secrets.md)): it never repairs,
   never prompts and never queries the runtime; an error offers nothing.
-  After the first argument, except the branch of `secret set` and
-  `secret forget`, and after `--` it offers nothing, not even files;
+  `open` and `url` complete to the schemes. After the first argument,
+  except the branch of `secret set` and `secret forget`, and after `--`
+  it offers nothing, not even files;
   commands without arguments offer nothing either. The exception is
   fang's hidden `man` command, which crannog cannot configure: it offers
   files.
@@ -178,23 +195,32 @@ the state, it does without a command.
   has no such URL (`rex hosts add` from crannog did not show the host in
   Rex's window), and JetBrains' Gateway link opens only an IDE that is
   already installed in the crannog. Printing the host serves every tool.
-- **Zed's command line tool `zed` for `open --zed`:** it starts Zed in a
-  way that fails in any sandbox, Seatbelt too. `open --zed` opens Zed's
+- **Zed's command line tool `zed` for `open zed`:** it starts Zed in a
+  way that fails in any sandbox, Seatbelt too. `open zed` opens Zed's
   URL with macOS's `open` instead.
-- **Shorthands for `--zed`, `--mysql` and `--postgres`:** `-p` is taken
-  by `--port`, so `--postgres` has no obvious letter; none of the three
-  has one, so they stay alike.
+- **Flags for the target of `open` (`--zed`, `--insecure`, `--mysql`,
+  `--postgres`):** they partly excluded each other, and `--port` did not
+  apply to `--zed`. Subcommands give each scheme only its flags.
+- **`https` as the default scheme:** `crannog open zed` would be
+  ambiguous for a branch named `zed`, as `crannog ssh zed` would be.
+- **The branch as a flag:** everywhere else it is an argument.
+- **A flag on `open` that only prints the URL:** `open --no-open`
+  contradicts itself; the output of `--dry-run` would be the result,
+  not a preview, and `-d` means detached in `checkout`; `--print`/`-P`
+  sits too close to `-p`. `url` costs one more top-level command.
+- **Printing instead of opening when stdout is not a terminal:**
+  invisible; `crannog open https | tee log` would stop opening.
 - **Flags for a database's user and password (e.g. Laravel Sail's
-  `sail:password`):** `--mysql` would need them on every call, and a
+  `sail:password`):** `open mysql` would need them on every call, and a
   password would end up in the URL and the shell's history. A setup can
   create other users next to the convention's.
-- **`--pgsql` (Laravel's name):** `--postgres` matches the URL scheme.
+- **`pgsql` (Laravel's name):** `postgres` matches the URL scheme.
 - **`root` for PostgreSQL too:** PostgreSQL has no such user; the setup
   would have to create it.
 - **Opening the browser without checking for a server:** the browser
   would show its own error page or wait, without saying why.
-- **Completing only running crannogs for `stop`, `merge`, `push`, `ssh`
-  and `open`:** every Tab would ask the runtime; a stopped crannog is
+- **Completing only running crannogs for `stop`, `merge`, `push`, `ssh`,
+  `open` and `url`:** every Tab would ask the runtime; a stopped crannog is
   rare there, and the command reports it when it runs.
 - **Commands for domains or opening the proxy:** `iron-proxy.yaml` can do
   more than a domain list, and changing it from a command would mean editing

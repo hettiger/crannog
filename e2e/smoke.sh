@@ -295,8 +295,12 @@ printf 'Include %s/.crannog/ssh/config\nHost *\n  ForwardAgent yes\n' "$HOME" >"
 in_ssh() { ssh -F "$SSH_CONFIG" -o BatchMode=yes "$SSH_HOST" "$@" </dev/null; }
 check "ssh to a stopped crannog fails and names checkout -d" ok has 'crannog checkout -d main' in_ssh true
 check "crannog ssh to a stopped crannog fails and names checkout -d" ok has 'crannog checkout -d main' cn ssh
-check "crannog open --zed to a stopped crannog fails and names checkout -d" ok has 'crannog checkout -d main' cn open --zed
-check "crannog open to a stopped crannog fails and names checkout -d" ok has 'crannog checkout -d main' cn open
+check "crannog open zed to a stopped crannog fails and names checkout -d" ok has 'crannog checkout -d main' cn open zed
+check "crannog open https to a stopped crannog fails and names checkout -d" ok has 'crannog checkout -d main' cn open https
+check "crannog url https of a stopped crannog fails and names checkout -d" ok has 'crannog checkout -d main' cn url https
+check "crannog url zed prints Zed's URL of a stopped crannog" ok has "^zed://ssh/$SSH_HOST$REPO_IN\$" cn url zed
+check "crannog open without a scheme shows the schemes" ok has 'postgres' cn open
+check "crannog open with an unknown scheme fails" fail cn open main
 check "crannog ssh --host prints the host of a stopped crannog" ok has "^$SSH_HOST\$" cn ssh --host
 check "crannog ssh -p prints the repository path" ok has "^$REPO_IN\$" cn ssh -p
 check "crannog ssh -Hp prints host and path" ok has "^$SSH_HOST:$REPO_IN\$" cn ssh -Hp
@@ -309,9 +313,11 @@ check "crannog ssh -H --copy copies the host to the clipboard" ok copied_host
 check "crannog ssh -cHp copies host and path to the clipboard" ok copied_hostpath
 printf '%s' "$CLIPBOARD" | pbcopy
 check "checkout -d starts the crannog" ok cn checkout -d
-check "crannog open fails if nothing answers, and names the URL" ok has 'nothing answers on https://[0-9.]*$' cn open
-check "crannog open --insecure --port names its URL" ok has 'nothing answers on http://[0-9.]*:8000$' cn open --insecure --port 8000
-check "crannog open -c checks the server too" ok has 'nothing answers on https://' cn open -c
+check "crannog open https fails if nothing answers, and names the URL" ok has 'nothing answers on https://[0-9.]*$' cn open https
+check "crannog open http --port names its URL" ok has 'nothing answers on http://[0-9.]*:8000$' cn open http --port 8000
+check "crannog open mysql names its URL" ok has 'nothing answers on mysql://root@[0-9.]*:3306$' cn open mysql
+check "crannog url https prints the URL without a server" ok has '^https://[0-9.]*$' cn url https
+check "crannog url postgres -p prints the URL with the port" ok has '^postgres://postgres@[0-9.]*:5433$' cn url postgres -p 5433
 # crannog ssh runs ssh with your ~/.ssh/config: with the Include it
 # connects, without it it names the line to add.
 ssh_exit_code() { cn ssh -- sh -c 'exit 3'; [ $? -eq 3 ]; }
@@ -321,14 +327,14 @@ if ssh -G "$SSH_HOST" 2>/dev/null | grep -q '^proxycommand .* ssh-proxy '; then
   check "crannog ssh passes the arguments unchanged" ok has '^\[a b\]\[\$HOME\]$' cn ssh -- printf '[%s]' 'a b' '$HOME'
   check "crannog ssh exits with the command's exit code" ok ssh_exit_code
   CLIPBOARD="$(pbpaste 2>/dev/null || true)"
-  copied_zed() { cn open -c --zed >/dev/null && [ "$(pbpaste)" = "zed://ssh/$SSH_HOST$REPO_IN" ]; }
-  check "crannog open -c --zed copies Zed's URL without opening Zed" ok copied_zed
+  copied_zed() { cn url zed -c >/dev/null && [ "$(pbpaste)" = "zed://ssh/$SSH_HOST$REPO_IN" ]; }
+  check "crannog url zed -c copies Zed's URL without opening Zed" ok copied_zed
   printf '%s' "$CLIPBOARD" | pbcopy
 else
   info "~/.ssh/config does not include crannog's config"
   check "crannog ssh names the Include line" ok has 'Include ~/.crannog/ssh/config' cn ssh -- true
-  check "crannog open --zed names the Include line" ok has 'Include ~/.crannog/ssh/config' cn open --zed
-  check "crannog open -c --zed names the Include line too" ok has 'Include ~/.crannog/ssh/config' cn open -c --zed
+  check "crannog open zed names the Include line" ok has 'Include ~/.crannog/ssh/config' cn open zed
+  check "crannog url zed prints the URL without the Include" ok has "^zed://ssh/$SSH_HOST$REPO_IN\$" cn url zed
 fi
 check "ssh runs as agent" ok in_ssh '[ "$(id -un)" = agent ]'
 check "the session has the proxy variables and the image's PATH" ok in_ssh \
@@ -341,12 +347,13 @@ check "scp into the crannog" ok scp -q -F "$SSH_CONFIG" -o BatchMode=yes "$WORK/
 check "sftp out of the crannog" ok sftp -q -F "$SSH_CONFIG" -o BatchMode=yes -b - "$SSH_HOST" <<<"get /tmp/scp.txt $WORK/sftp.txt"
 check "the file made the round trip" ok cmp "$WORK/scp.txt" "$WORK/sftp.txt"
 check "an SSH connection is not a session" ok [ "$(status_of main)" = "running 1" ]
-# crannog open -c reaches a server in the crannog from the Mac and copies
-# its URL, without opening a browser.
+# crannog url reaches a server in the crannog from the Mac by its URL and
+# copies it, without opening a browser.
 cn checkout -d -- node -e 'require("http").createServer((q, s) => s.end("hello")).listen(8000)' >/dev/null 2>&1
 CLIPBOARD="$(pbpaste 2>/dev/null || true)"
-check "crannog open -c reaches the crannog's server" ok wait_until cn open -c --insecure --port 8000
-check "and prints its URL" ok has '^http://[0-9.]*:8000$' cn open -c --insecure --port 8000
+served_hello() { [ "$(curl -fsS -m 5 --noproxy "*" "$(cn url http -p 8000)")" = hello ]; }
+check "the crannog's server answers on the URL of crannog url" ok wait_until served_hello
+check "crannog url -c prints its URL" ok has '^http://[0-9.]*:8000$' cn url http -c -p 8000
 check "and copies it" ok has '^http://[0-9.]*:8000$' pbpaste
 printf '%s' "$CLIPBOARD" | pbcopy
 in_ssh 'sleep 600' >/dev/null 2>&1 &
@@ -477,10 +484,10 @@ cat <<EOF
    run cd $REPO && crannog checkout -d, then
      crannog ssh                (a login shell in the repository, with a TTY)
      crannog ssh -- claude      (a command with a TTY)
-     crannog open --zed         (opens the repository in Zed)
+     crannog open zed           (opens the repository in Zed)
    Browser: a server on port 8000 in the crannog, then open it:
      crannog checkout -d -- node -e 'require("http").createServer((q, s) => s.end("hello")).listen(8000)'
-     crannog open --insecure --port 8000   (the browser shows hello)
+     crannog open http -p 8000  (the browser shows hello, crannog says what it opened)
    OpenCode reads AGENTS.md from OPENCODE_CONFIG_DIR? Ask it in a session:
      crannog checkout -- opencode run "Quote the crannog section of your instructions"
    Run with --keep to try these before the cleanup.

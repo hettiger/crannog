@@ -446,17 +446,23 @@ func (m *Manager) sshTarget(branchArg string) (*target, error) {
 	if err != nil {
 		return nil, err
 	}
-	st, err := m.status(t.names)
-	if err != nil {
-		return nil, err
-	}
-	if !st.running() {
-		return nil, errNotRunning(t.branch, "")
-	}
-	if err := m.checkSSHConfig(t); err != nil {
+	if err := m.checkSSH(t); err != nil {
 		return nil, err
 	}
 	return t, nil
+}
+
+// checkSSH fails unless the crannog runs and the user's ssh reaches it
+// through its Host block.
+func (m *Manager) checkSSH(t *target) error {
+	st, err := m.status(t.names)
+	if err != nil {
+		return err
+	}
+	if !st.running() {
+		return errNotRunning(t.branch, "")
+	}
+	return m.checkSSHConfig(t)
 }
 
 // checkSSHConfig fails unless the crannog has a Host block and the user's

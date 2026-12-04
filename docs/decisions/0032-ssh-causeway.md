@@ -37,7 +37,7 @@ user's keys or ssh-agent to a crannog ([ADR 0015](0015-git-causeway.md)).
   that runs the system `ssh` reaches crannogs by name, and tools with a
   client of their own if it supports `ProxyCommand`.
 - **crannog's own commands use the user's `ssh` too:** `crannog ssh` and
-  Zed of `crannog open --zed` ([ADR 0027](0027-cli-commands.md)) run the
+  Zed of `crannog open zed` ([ADR 0027](0027-cli-commands.md)) run the
   system `ssh` with the user's configuration, so they need the `Include`
   like every other tool. Before connecting, they ask `ssh -G` for the
   crannog's host: if its `ProxyCommand` is not crannog's `ssh-proxy` of
@@ -105,7 +105,7 @@ user's keys or ssh-agent to a crannog ([ADR 0015](0015-git-causeway.md)).
   remove entries, and concurrent checkouts would share files.
 - **`crannog ssh` with `-F` and crannog's config instead of the
   `Include`:** would work without the `Include`, but without the user's
-  own settings, and hide that Zed of `crannog open --zed` and other
+  own settings, and hide that Zed of `crannog open zed` and other
   editors need it.
 - **Writing to `~/.ssh/config` or `known_hosts`:** a broken entry affects
   every SSH connection of the user ([ADR 0015](0015-git-causeway.md)).
