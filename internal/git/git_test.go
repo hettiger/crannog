@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -115,6 +116,7 @@ func TestWritingRefusesWhatIsNotACrannogs(t *testing.T) {
 	var out bytes.Buffer
 	for _, u := range []string{"origin", "https://example.com/x", dir, "--all", "crannog::"} {
 		assert.Error(t, PushToCrannog(dir, u, "main", &out), "push to %s", u)
+		assert.Error(t, RefreshCrannog(dir, u, &out), "refresh %s", u)
 	}
 	assert.Error(t, PushToCrannog(dir, url, "", &out))
 	for _, tc := range []struct{ name, url string }{{"origin", url}, {remote, "origin"}, {remote, "crannog::other-0123abcd"}} {
@@ -286,6 +288,102 @@ func TestFetchFromCrannogPrunes(t *testing.T) {
 	require.NoError(t, FetchFromCrannog(dir, remote, url, &bytes.Buffer{}))
 	assert.Equal(t, "refs/remotes/"+remote+"/fix/a\nrefs/remotes/"+remote+"/main",
 		testgit.Git(t, dir, "for-each-ref", "--format=%(refname)", "refs/remotes/"))
+}
+
+// transferredCrannog returns a repository standing in for the crannog of
+// url after the initial transfer of dir, which reaches it through url.
+func transferredCrannog(t *testing.T, dir string) string {
+	t.Helper()
+	parent := t.TempDir()
+	testgit.Git(t, parent, "init", "-q", "-b", "main", "crannog")
+	c := filepath.Join(parent, "crannog")
+	testgit.Git(t, c, "config", "receive.denyCurrentBranch", "updateInstead")
+	testgit.Git(t, dir, "config", "url."+c+".insteadOf", url)
+	require.NoError(t, PushToCrannog(dir, url, "main", &bytes.Buffer{}))
+	return c
+}
+
+// refs returns the refs of dir below prefix with their commits or tag
+// objects, one "<ref> <object>" per line.
+func refs(t *testing.T, dir, prefix string) string {
+	t.Helper()
+	return testgit.Git(t, dir, "for-each-ref", "--format=%(refname) %(objectname)", prefix)
+}
+
+func TestRefreshCrannog(t *testing.T) {
+	dir := testgit.Init(t)
+	testgit.Git(t, dir, "branch", "gone")
+	testgit.Git(t, dir, "branch", "fix")
+	testgit.Git(t, dir, "tag", "v1")
+	testgit.Git(t, dir, "tag", "moved")
+	c := transferredCrannog(t, dir)
+
+	// The agent works on its start branch, adds a tag and a branch.
+	agent := commit(t, c, "agent")
+	testgit.Git(t, c, "tag", "agent")
+	testgit.Git(t, c, "branch", "agent-branch")
+	// The user goes on: main moves, a branch is deleted, a branch replaces
+	// one of the same prefix, a tag moves, new tags come.
+	host := commit(t, dir, "host")
+	testgit.Git(t, dir, "branch", "-q", "-D", "gone")
+	testgit.Git(t, dir, "branch", "-q", "-D", "fix")
+	testgit.Git(t, dir, "branch", "fix/a")
+	testgit.Git(t, dir, "branch", "new")
+	testgit.Git(t, dir, "tag", "-f", "moved")
+	testgit.Git(t, dir, "tag", "v2")
+	testgit.Git(t, dir, "tag", "-a", "-m", "annotated", "v3")
+	// A tag of the agent's name elsewhere stays the agent's.
+	testgit.Git(t, dir, "tag", "agent", "HEAD~1")
+	before := refs(t, c, "refs/tags/moved")
+
+	var out bytes.Buffer
+	require.NoError(t, RefreshCrannog(dir, url, &out), out.String())
+
+	assert.Equal(t, agent, testgit.Git(t, c, "rev-parse", "refs/heads/main"), "the start branch stays the agent's")
+	assert.Equal(t, "refs/heads/agent-branch\nrefs/heads/main", testgit.Git(t, c, "for-each-ref", "--format=%(refname)", "refs/heads/"))
+	assert.Equal(t, refs(t, dir, "refs/heads/"), strings.ReplaceAll(refs(t, c, "refs/remotes/origin/"), "refs/remotes/origin/", "refs/heads/"),
+		"origin/* mirrors the local branches")
+	assert.Equal(t, host, testgit.Git(t, c, "rev-parse", "refs/remotes/origin/main"))
+	assert.Equal(t, before, refs(t, c, "refs/tags/moved"), "an existing tag is never moved")
+	assert.Equal(t, agent, testgit.Git(t, c, "rev-parse", "refs/tags/agent"), "nor overwritten")
+	assert.Equal(t, refs(t, dir, "refs/tags/v2")+"\n"+refs(t, dir, "refs/tags/v3"), refs(t, c, "refs/tags/v2")+"\n"+refs(t, c, "refs/tags/v3"), "new tags come")
+	assert.Equal(t, "refs/tags/agent\nrefs/tags/moved\nrefs/tags/v1\nrefs/tags/v2\nrefs/tags/v3", testgit.Git(t, c, "for-each-ref", "--format=%(refname)", "refs/tags/"))
+
+	// Nothing new: nothing changes, and no tags are pushed.
+	out.Reset()
+	all := refs(t, c, "")
+	require.NoError(t, RefreshCrannog(dir, url, &out), out.String())
+	assert.Equal(t, all, refs(t, c, ""))
+}
+
+// Without tags, only the branches are pushed.
+func TestRefreshCrannogWithoutTags(t *testing.T) {
+	dir := testgit.Init(t)
+	c := transferredCrannog(t, dir)
+	host := commit(t, dir, "host")
+	require.NoError(t, RefreshCrannog(dir, url, &bytes.Buffer{}))
+	assert.Equal(t, host, testgit.Git(t, c, "rev-parse", "refs/remotes/origin/main"))
+	assert.Empty(t, testgit.Git(t, c, "for-each-ref", "refs/tags/"))
+}
+
+// The transfer and the refresh never push submodules, whatever the
+// user's push.recurseSubmodules says: with check, git would refuse a
+// submodule commit its remote lacks, with on-demand push it there.
+func TestPushingToACrannogIgnoresSubmodules(t *testing.T) {
+	sub := testgit.Init(t)
+	dir := testgit.Init(t)
+	testgit.Git(t, dir, "-c", "protocol.file.allow=always", "submodule", "add", "-q", sub, "sub")
+	testgit.Git(t, dir, "commit", "-q", "-m", "Add sub")
+	// A commit in the submodule that its remote does not have.
+	commit(t, filepath.Join(dir, "sub"), "local")
+	testgit.Git(t, dir, "add", "sub")
+	testgit.Git(t, dir, "commit", "-q", "-m", "Move sub")
+	testgit.Git(t, dir, "config", "push.recurseSubmodules", "check")
+
+	c := transferredCrannog(t, dir)
+	commit(t, dir, "host")
+	require.NoError(t, RefreshCrannog(dir, url, &bytes.Buffer{}))
+	assert.Equal(t, testgit.Git(t, dir, "rev-parse", "HEAD"), testgit.Git(t, c, "rev-parse", "refs/remotes/origin/main"))
 }
 
 func TestPushBranchToUpstream(t *testing.T) {

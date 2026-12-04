@@ -39,8 +39,13 @@ replaces it whenever a session starts; edits to it have no lasting effect.
   outside the repository never reach the user. You may create branches and
   worktrees.
 - **` + "`origin`" + ` has no URL.** The repository arrived like a fresh clone:
-  other branches are ` + "`origin/*`" + ` refs, but fetching, pulling or pushing
-  ` + "`origin`" + ` fails. The user may push new commits into this repository.
+  only the branch the crannog started from is a local branch; the user's
+  branches, such as ` + "`main`" + ` or ` + "`develop`" + `, are ` + "`origin/*`" + ` refs. Compare
+  with and merge those (` + "`git log origin/main..HEAD`" + `, ` + "`git merge origin/main`" + `);
+  ` + "`git switch main`" + ` creates a local ` + "`main`" + ` from ` + "`origin/main`" + `.
+  Fetching, pulling or pushing ` + "`origin`" + ` fails: the user brings the
+  current state of their branches in with ` + "`crannog refresh`" + `, so ask
+  them if you need it. The user may push new commits into this repository.
 - **Network only through the proxy.** All traffic goes through an HTTP(S)
   proxy that allows only listed domains; other requests fail, usually with
   403. If you need a domain, ask the user to add it. The proxy intercepts TLS

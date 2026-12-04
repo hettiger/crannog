@@ -49,6 +49,17 @@ repository, including `origin`.
   crannog looks like a fresh clone; only the start branch is a local branch.
   Only committed history enters a crannog: uncommitted changes and untracked
   files (e.g. `.env`) stay on the host.
+- **Refreshing:** `origin/*` belongs to the user's repository, so crannog
+  keeps it current, as a `git fetch origin` would: it pushes every local
+  branch to `origin/*` with force and removes the `origin/*` of branches
+  the user deleted. Tags the crannog does not have are added; tags it has
+  are never changed or removed, as they may be the agent's. The crannog's
+  local branches, the start branch included, are never touched.
+  `crannog checkout` refreshes a crannog that existed before when no
+  session runs in it; a failure is only a warning, as the session matters
+  more. While sessions run, the user refreshes with `crannog refresh`
+  ([ADR 0027](0027-cli-commands.md)), so the state changes under a working
+  agent only when the user asks for it.
 - **Destroy** happens only when the user asks for it, never automatically.
   crannog says that commits that are not in the user's repository and
   uncommitted changes in the crannog are lost, and the user confirms;
@@ -80,6 +91,19 @@ Containers.
 - **`core.sshCommand` per repository:** also applies to `origin`.
 - **One remote for all crannogs** (helper dispatching refs to crannogs): needs
   rules mapping branches to crannogs and considerably more helper code.
+- **The user's branches as local branches in the crannog:** an agent
+  could use `main` instead of `origin/main`, but every fetch from the
+  crannog would bring all of them back, once per crannog, and refreshing
+  them would overwrite or fail on the agent's commits to them.
+- **Transferring only at the build:** the user's branches in a crannog
+  go stale; the agent cannot merge what was merged on the host since.
+- **Refreshing at every checkout, also next to running sessions:**
+  technically harmless, but a second session would change `origin/*`
+  under a working agent without the user asking for it; `crannog refresh`
+  does that on purpose.
+- **Overwriting or pruning tags when refreshing:** would change or delete
+  tags the agent created. A tag the user moves keeps its old target in a
+  crannog that has it.
 - **The agent clones from the upstream host via the proxy:** misses the
   user's local, unpushed commits and bypasses the git causeway.
 - **A remote named like the crannog or the branch:** not recognizable,
@@ -118,7 +142,9 @@ Containers.
   crannog. Once a crannog is stopped, its remote-tracking refs are gone
   too, so only a session shows what is in it.
 - A crannog that cannot start can still be destroyed.
-- `git fetch origin` fails inside the crannog; agents need to be told.
+- `git fetch origin` fails inside the crannog; agents need to be told,
+  also that the user's branches are `origin/*` and that the user brings
+  them up to date with `crannog refresh`.
 - Git LFS objects and submodules are not transferred by the helper and need
   extra handling if required.
 - Over `connect`, git uses protocol v0. This works, but ref negotiation is

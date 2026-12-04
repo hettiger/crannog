@@ -26,6 +26,7 @@ the state, it does without a command.
   | `crannog list` | Lists the repository's crannogs: start branch, status, sessions |
   | `crannog merge [branch]` | Fast-forwards `branch` to the branch of the same name in its running crannog |
   | `crannog push [branch]` | Does `merge`, then pushes `branch` where `git push` would push it |
+  | `crannog refresh [branch \| -a]` | Brings the user's branches and new tags into the running crannog of `branch`, or into all running ones |
   | `crannog ssh [branch] [-- command...]` | Opens a shell over SSH in the running crannog of `branch`, or runs a command there |
   | `crannog ssh [branch] -H` / `-p` / `-Hp` [`-c`] | Prints the crannog's SSH host, the repository's path in it, or `<host>:<path>`; copies it to the clipboard |
   | `crannog open [branch] [-c]` | Opens the running crannog of `branch` in the browser, or copies the URL |
@@ -101,6 +102,14 @@ the state, it does without a command.
   upstream on that remote has another name. Without a push remote and
   an upstream it changes nothing; crannog never sets either
   ([ADR 0015](0015-git-causeway.md)).
+- **`refresh`** brings the user's local branches as `origin/*` and new
+  tags into the running crannog of `branch`, also while sessions run
+  ([ADR 0015](0015-git-causeway.md)); `-a` (`--all`) does it for every
+  running crannog of the repository and goes on after a failure. It
+  never starts a crannog: for a stopped one it says that the next
+  `checkout` refreshes it, which is no error. It is the counterpart of
+  `merge`: `merge` and `push` bring the agent's work out, `refresh`
+  brings the user's state in, as `apply` brings the setup.
 - **`stop`** asks nothing. Stopping a crannog after its last session stays
   implicit.
 - **Setup changes:** `checkout` and `apply` compare the setup with the
@@ -117,7 +126,7 @@ the state, it does without a command.
   keep it short.
 - **Completion:** Cobra's `completion` command. A command's first argument
   completes to what can work there: `checkout` to the local branches,
-  `apply`, `stop`, `destroy`, `merge`, `push`, `ssh` and `open` to the start branches
+  `apply`, `stop`, `destroy`, `merge`, `push`, `refresh`, `ssh` and `open` to the start branches
   of the repository's crannogs, running or not, `preset publish` to the
   preset names, `secret` to the names of the secrets and after `-c` or
   `-a` to the start branches. Completion is fast and has no side effects
@@ -158,6 +167,13 @@ the state, it does without a command.
   `git push origin`:** fetching every remote reaches the network for
   nothing, and `git push origin` pushes what `push.default` and the
   checked-out branch say, not necessarily `branch`.
+- **`update` as the name of `refresh`:** reads like applying setup
+  changes, which `apply` does, or like updating crannog itself.
+- **`sync` as the name of `refresh`:** sounds like both directions.
+- **`push` for refreshing, with `merge --push` for today's `push`:**
+  `push` would no longer mean what `git push` means, pushing to the
+  upstream, and pushing into a crannog suggests that the branches arrive
+  as branches there, not as `origin/*`.
 - **`push` always to the upstream:** in a fork, the upstream is the
   original repository; a user who may write there would publish the
   agent's branch in the wrong place.
@@ -193,8 +209,8 @@ the state, it does without a command.
   would have to create it.
 - **Opening the browser without checking for a server:** the browser
   would show its own error page or wait, without saying why.
-- **Completing only running crannogs for `stop`, `merge`, `push`, `ssh`
-  and `open`:** every Tab would ask the runtime; a stopped crannog is
+- **Completing only running crannogs for `stop`, `merge`, `push`,
+  `refresh`, `ssh` and `open`:** every Tab would ask the runtime; a stopped crannog is
   rare there, and the command reports it when it runs.
 - **Commands for domains or opening the proxy:** `iron-proxy.yaml` can do
   more than a domain list, and changing it from a command would mean editing
@@ -205,7 +221,8 @@ the state, it does without a command.
 ## Consequences
 
 - Day-to-day use is `crannog checkout` and `crannog merge` or
-  `crannog push`; plain git works as well.
+  `crannog push`, with `crannog refresh` when the agent needs the user's
+  newer state; plain git works as well.
 - Scripts and loops can run agents non-interactively through `checkout`;
   shell syntax needs an explicit shell, e.g.
   `crannog checkout -- sh -c 'echo $HOME'`.

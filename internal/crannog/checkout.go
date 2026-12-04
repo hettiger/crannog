@@ -70,7 +70,10 @@ func (m *Manager) checkout(branchArg string, args []string, detached bool) (int,
 	}
 	defer lock.Unlock()
 
-	err = m.ensureRunning(t, src)
+	built, err := m.ensureRunning(t, src)
+	if err == nil && !built {
+		err = m.refreshIdle(t)
+	}
 	var command string
 	if err == nil {
 		command, err = m.sessionCommand(t, args, detached)
@@ -152,12 +155,13 @@ func (m *Manager) sessionCommand(t *target, args []string, detached bool) (strin
 	return cfg.Session.Command, nil
 }
 
-// ensureRunning builds, updates or starts the crannog so a session can
-// run. The caller holds the lock.
-func (m *Manager) ensureRunning(t *target, src *source) error {
+// ensureRunning builds, rebuilds or starts the crannog so a session can
+// run, and reports whether it built a new crannog. The caller holds the
+// lock.
+func (m *Manager) ensureRunning(t *target, src *source) (bool, error) {
 	hash, err := t.dir.Hash()
 	if err != nil {
-		return err
+		return false, err
 	}
 	if hash == "" {
 		// A recorded branch without a hash: the remains of an interrupted
@@ -167,64 +171,79 @@ func (m *Manager) ensureRunning(t *target, src *source) error {
 		// checkout that does not build leaves no host directory behind.
 		recorded, err := t.dir.Branch()
 		if err != nil {
-			return err
+			return false, err
 		}
 		if recorded != "" {
 			if err := m.remove(t); err != nil {
-				return err
+				return false, err
 			}
 		} else {
 			found, err := m.leftovers(t)
 			if err != nil {
-				return err
+				return false, err
 			}
 			if len(found) > 0 {
 				err := fmt.Errorf("cannot check out %s: the following resources already exist\n  %s\nRemove them, then run crannog checkout again",
 					t.branch, strings.Join(found, "\n  "))
-				return errors.Join(err, t.dir.removeAll())
+				return false, errors.Join(err, t.dir.removeAll())
 			}
 		}
 		_, hash, err := m.review(t, src, nil, 0, true, false)
 		if err != nil {
-			return errors.Join(err, t.dir.removeAll())
+			return false, errors.Join(err, t.dir.removeAll())
 		}
 		if err := t.dir.WriteBranch(t.branch); err != nil {
-			return err
+			return false, err
 		}
-		return m.create(t, hash)
+		return true, m.create(t, hash)
 	}
 
 	current, err := m.store().Get(hash)
 	if err != nil {
-		return err
+		return false, err
 	}
 	// Containers, the network and the state volume can be made again, the
 	// work volume cannot (ADR 0021).
 	o, err := m.objects(t)
 	if err != nil {
-		return err
+		return false, err
 	}
 	if !o.work {
-		return errWorkVolumeMissing(t)
+		return false, errWorkVolumeMissing(t)
 	}
 	incomplete := m.noteMissing(t, o)
 	sessions, err := t.dir.sessions(true)
 	if err != nil {
-		return err
+		return false, err
 	}
 	c, next, err := m.review(t, src, current, sessions, true, incomplete)
 	if err != nil {
-		return err
+		return false, err
 	}
 	switch c {
 	case changeReload:
 		if err := m.reload(t, next); err != nil {
-			return err
+			return false, err
 		}
 	case changeRebuild:
-		return m.rebuild(t, next, true)
+		return false, m.rebuild(t, next, true)
 	}
-	return m.start(t, o.status)
+	return false, m.start(t, o.status)
+}
+
+// refreshIdle refreshes a crannog that existed before this checkout if no
+// session runs in it: with sessions, crannog refresh does that when the
+// user asks. A failure is only a warning, the session starts anyway
+// (ADR 0015). The caller holds the lock.
+func (m *Manager) refreshIdle(t *target) error {
+	n, err := t.dir.sessions(true)
+	if err != nil || n > 0 {
+		return err
+	}
+	if err := m.refresh(t); err != nil {
+		m.UI.Warn("Refreshing the crannog of %s failed, the session starts with its previous state: %v", ui.Branch(t.branch), err)
+	}
+	return nil
 }
 
 // lock takes the crannog's lock, waiting for other crannog processes.
