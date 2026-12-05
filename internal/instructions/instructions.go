@@ -41,8 +41,7 @@ replaces it whenever a session starts; edits to it have no lasting effect.
 - **` + "`origin`" + ` has no URL.** The repository arrived like a fresh clone:
   only the branch the crannog started from is a local branch; the user's
   branches, such as ` + "`main`" + ` or ` + "`develop`" + `, are ` + "`origin/*`" + ` refs. Compare
-  with and merge those (` + "`git log origin/main..HEAD`" + `, ` + "`git merge origin/main`" + `);
-  ` + "`git switch main`" + ` creates a local ` + "`main`" + ` from ` + "`origin/main`" + `.
+  with and merge those (` + "`git log origin/main..HEAD`" + `, ` + "`git merge origin/main`" + `).
   Fetching, pulling or pushing ` + "`origin`" + ` fails: the user brings the
   current state of their branches in with ` + "`crannog refresh`" + `, so ask
   them if you need it. The user may push new commits into this repository.
