@@ -155,7 +155,7 @@ runs a session.
 
 ## Refresh
 
-Bringing the current state of the user's repository into a crannog: local
+Updating a crannog with the current state of the user's repository: local
 branches as `origin/*`, the `origin/*` of deleted branches removed, the
 user's tags added or overwritten. The crannog's own branches and its tags
 of other names stay as they are.

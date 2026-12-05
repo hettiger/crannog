@@ -425,8 +425,8 @@ func PushToCrannog(dir, url, branch string, out io.Writer) error {
 	return cmd.Run()
 }
 
-// RefreshCrannog brings the state of the repository into a running
-// crannog, which the user's state wins in (ADR 0015): every branch as
+// RefreshCrannog updates a running crannog with the state of the
+// repository, which the user's state wins in (ADR 0015): every branch as
 // origin/*, with force, removing the origin/* of branches the repository
 // no longer has, and every tag, with force. Tags of other names, which may
 // be the agent's, stay, and so do the crannog's local branches. It pushes

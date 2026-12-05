@@ -51,8 +51,8 @@ settings across crannogs and can call each other
 Day to day, `crannog checkout [branch]` opens a session in the crannog of a
 branch, building, rebuilding or starting it as needed, and `crannog merge [branch]`
 fast-forwards the branch to the agent's work, `crannog push [branch]`
-also pushes it. `crannog refresh [branch]` brings the user's branches into
-a running crannog ([ADR 0027](decisions/0027-cli-commands.md)).
+also pushes it. `crannog refresh [branch]` updates a running crannog with
+the user's branches and tags ([ADR 0027](decisions/0027-cli-commands.md)).
 
 ## Contents
 

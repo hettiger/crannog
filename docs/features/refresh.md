@@ -6,8 +6,8 @@
 
 ## Summary
 
-Brings the current state of the user's repository into a running
-crannog while its sessions go on: for the agent, it is what
+Updates a running crannog with the current state of the user's
+repository while its sessions go on: for the agent, it is what
 `git fetch origin` would be. [checkout](checkout.md) does the same when
 no session runs.
 
