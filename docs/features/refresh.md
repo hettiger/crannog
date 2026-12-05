@@ -21,7 +21,8 @@ crannog refresh -a
 `branch` defaults to the checked-out branch; the crannog must exist, the
 branch does not need to anymore. `-a` (`--all`) refreshes every running
 crannog of the repository and takes no branch. `branch` completes to the
-start branches of the repository's crannogs, running or not.
+start branches of the repository's crannogs, running or not; after `-a`,
+nothing completes.
 
 ## Behavior
 

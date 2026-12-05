@@ -37,7 +37,13 @@ every running crannog of the repository.`,
 		}
 		return cobra.MaximumNArgs(1)(cmd, args)
 	},
-	ValidArgsFunction: completeFirstArg(startBranches),
+	ValidArgsFunction: func(cmd *cobra.Command, args []string, toComplete string) ([]cobra.Completion, cobra.ShellCompDirective) {
+		// --all takes no branch.
+		if refreshAll {
+			return nil, cobra.ShellCompDirectiveNoFileComp
+		}
+		return completeFirstArg(startBranches)(cmd, args, toComplete)
+	},
 	RunE: func(cmd *cobra.Command, args []string) error {
 		m, err := crannog.New(newUI(false))
 		if err != nil {
