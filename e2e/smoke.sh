@@ -78,7 +78,7 @@ repo_id() { printf '%s' "$(g rev-parse --path-format=absolute --git-common-dir)"
 remotes() { g remote | grep '^crannog-' || true; }
 
 # status_of <branch>: status and sessions from crannog list, whose rows
-# are "<branch> <symbol> <status> <sessions or –> <ssh host>".
+# are "<branch> <symbol> <status> <sessions or –>".
 status_of() { cn list 2>/dev/null | awk -v b="$1" '$1 == b { print $3, ($4 == "–" ? 0 : $4) }'; }
 has_sessions() { [ "$(status_of "$1" | awk '{ print $2 }')" -ge 1 ]; }
 is_stopped() { [ "$(status_of "$1")" = 'stopped 0' ]; }

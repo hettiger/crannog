@@ -6,8 +6,8 @@
 
 ## Summary
 
-Lists the repository's crannogs: start branch, status, running sessions
-and the host name of the [SSH causeway](ssh.md).
+Lists the repository's crannogs: start branch, status and running sessions.
+Use [`crannog ssh --host`](ssh.md#crannog-ssh) to print the SSH host.
 
 ## Usage
 
@@ -26,8 +26,7 @@ sorted by start branch. Status is the runtime's state (`running`,
 Sessions are counted on the host from
 `sessions/<uuid>.yml` files that a running session holds locked. Only
 directories named like a branch slug count as crannogs. Without crannogs it
-says so on stderr. `SSH HOST` is the crannog's runtime name, the `Host`
-of its Host block.
+says so on stderr.
 
 Remote cleanup requires the generated fetch mapping as well as the matching
 name and URL. Unexpected mappings are reported and left untouched.
