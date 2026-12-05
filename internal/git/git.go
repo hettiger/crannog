@@ -406,9 +406,10 @@ func RemoveRemote(dir, name, url string) error {
 // origin/*, all tags, and the start branch as a local branch, like in a
 // fresh clone (ADR 0015). It pushes to the URL, not to a configured
 // remote, never with force and never submodules, which the user's
-// push.recurseSubmodules could push to their own remotes. The user's
-// pre-push hook does not run: it guards publishing, and a crannog is a
-// local sandbox. git's output goes to out.
+// push.recurseSubmodules could push to their own remotes, and never
+// signed, as the user's push.gpgSign could ask for: the crannog does not
+// accept signed pushes. The user's pre-push hook does not run: it guards
+// publishing, and a crannog is a local sandbox. git's output goes to out.
 func PushToCrannog(dir, url, branch string, out io.Writer) error {
 	if _, err := crannogURL(url); err != nil {
 		return err
@@ -416,7 +417,7 @@ func PushToCrannog(dir, url, branch string, out io.Writer) error {
 	if branch == "" {
 		return errors.New("git: no branch to push")
 	}
-	cmd := command(dir, "push", "--quiet", "--no-verify", "--recurse-submodules=no", url,
+	cmd := command(dir, "push", "--quiet", "--no-verify", "--no-signed", "--recurse-submodules=no", url,
 		"refs/heads/*:refs/remotes/origin/*",
 		"refs/tags/*:refs/tags/*",
 		"refs/heads/"+branch+":refs/heads/"+branch)
@@ -431,18 +432,18 @@ func PushToCrannog(dir, url, branch string, out io.Writer) error {
 // no longer has, and every tag, with force. Tags of other names, which may
 // be the agent's, stay, and so do the crannog's local branches. It pushes
 // to the URL, not to a configured remote, neither follows tags nor pushes
-// submodules, and does not run the user's pre-push hook, like
+// submodules, never signs, and does not run the user's pre-push hook, like
 // PushToCrannog. git's output goes to out.
 func RefreshCrannog(dir, url string, out io.Writer) error {
 	if _, err := crannogURL(url); err != nil {
 		return err
 	}
-	if err := runTo(out, dir, "push", "--quiet", "--no-verify", "--prune", "--no-follow-tags", "--recurse-submodules=no",
+	if err := runTo(out, dir, "push", "--quiet", "--no-verify", "--no-signed", "--prune", "--no-follow-tags", "--recurse-submodules=no",
 		url, "+refs/heads/*:refs/remotes/origin/*"); err != nil {
 		return err
 	}
 	// Separately: --prune would delete the crannog's other tags.
-	return runTo(out, dir, "push", "--quiet", "--no-verify", "--no-follow-tags", "--recurse-submodules=no",
+	return runTo(out, dir, "push", "--quiet", "--no-verify", "--no-signed", "--no-follow-tags", "--recurse-submodules=no",
 		url, "+refs/tags/*:refs/tags/*")
 }
 

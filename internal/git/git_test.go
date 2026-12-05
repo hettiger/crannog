@@ -405,6 +405,21 @@ func TestPushingToACrannogSkipsThePrePushHook(t *testing.T) {
 	assert.Equal(t, host, testgit.Git(t, c, "rev-parse", "refs/tags/v2"))
 }
 
+// The transfer and the refresh never sign, whatever the user's
+// push.gpgSign says: the crannog does not accept signed pushes, and git
+// would refuse to push at all.
+func TestPushingToACrannogIgnoresPushGpgSign(t *testing.T) {
+	dir := testgit.Init(t)
+	testgit.Git(t, dir, "config", "push.gpgSign", "true")
+
+	c := transferredCrannog(t, dir)
+	host := commit(t, dir, "host")
+	testgit.Git(t, dir, "tag", "v1")
+	require.NoError(t, RefreshCrannog(dir, url, &bytes.Buffer{}))
+	assert.Equal(t, host, testgit.Git(t, c, "rev-parse", "refs/remotes/origin/main"))
+	assert.Equal(t, host, testgit.Git(t, c, "rev-parse", "refs/tags/v1"))
+}
+
 func TestPushBranchToUpstream(t *testing.T) {
 	dir := testgit.Init(t)
 	parent := t.TempDir()
