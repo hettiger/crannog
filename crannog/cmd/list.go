@@ -13,8 +13,8 @@ import (
 var listCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List the repository's crannogs",
-	Long: `Lists the crannogs of the current repository: start branch, status,
-running sessions and the host name to reach the crannog with SSH.`,
+	Long: `Lists the crannogs of the current repository: start branch, status
+and running sessions.`,
 	Args:              cobra.NoArgs,
 	ValidArgsFunction: cobra.NoFileCompletions,
 	RunE: func(cmd *cobra.Command, args []string) error {
@@ -30,17 +30,21 @@ running sessions and the host name to reach the crannog with SSH.`,
 			messages(cmd).Info("No crannogs in this repository. Start one with %s", ui.Command("crannog checkout"))
 			return nil
 		}
-		t := ui.NewTable("BRANCH", "STATUS", "SESSIONS", "SSH HOST")
-		for _, c := range list {
-			sessions := ui.None()
-			if c.Sessions > 0 {
-				sessions = strconv.Itoa(c.Sessions)
-			}
-			t.Row(ui.Branch(c.Branch), ui.Status(c.Status), sessions, ui.Dim(c.SSHHost))
-		}
-		_, err = lipgloss.Fprintln(cmd.OutOrStdout(), t)
+		_, err = lipgloss.Fprintln(cmd.OutOrStdout(), listTable(list))
 		return err
 	},
+}
+
+func listTable(list []crannog.Info) *ui.Table {
+	t := ui.NewTable("BRANCH", "STATUS", "SESSIONS")
+	for _, c := range list {
+		sessions := ui.None()
+		if c.Sessions > 0 {
+			sessions = strconv.Itoa(c.Sessions)
+		}
+		t.Row(ui.Branch(c.Branch), ui.Status(c.Status), sessions)
+	}
+	return t
 }
 
 func init() {
