@@ -52,8 +52,8 @@ to a configured remote. Only committed history is pushed. The user's
 - A failed push is an error.
 
 `crannog refresh -a` refreshes the running crannogs one after the other,
-by start branch, and skips the stopped ones. If none runs, it says so and
-exits with 0. A failure is reported for that crannog and the others are
-refreshed; then it fails.
+by start branch, and skips the stopped ones and those destroyed while it
+waited for them. If none runs, it says so and exits with 0. A failure is
+reported for that crannog and the others are refreshed; then it fails.
 
 The refresh has no timeout, like the initial transfer.

@@ -29,6 +29,9 @@ func (m *Manager) Refresh(branchArg string) error {
 		return err
 	}
 	running, err := m.refreshIfRunning(t)
+	if errors.Is(err, errDestroyedMeanwhile) {
+		return fmt.Errorf("there is no crannog for %s", t.branch)
+	}
 	if err != nil {
 		return err
 	}
@@ -60,6 +63,10 @@ func (m *Manager) RefreshAll() error {
 		if err == nil {
 			running, err = m.refreshIfRunning(t)
 		}
+		// Like a stopped crannog, one destroyed meanwhile is skipped.
+		if errors.Is(err, errDestroyedMeanwhile) {
+			continue
+		}
 		if err != nil {
 			m.UI.Warn("Refreshing the crannog of %s failed: %v", ui.Branch(b), err)
 			failed = append(failed, b)
@@ -78,6 +85,10 @@ func (m *Manager) RefreshAll() error {
 	return nil
 }
 
+// errDestroyedMeanwhile is returned by refreshIfRunning for a crannog
+// destroyed while it waited for the lock, perhaps checked out anew.
+var errDestroyedMeanwhile = errors.New("the crannog was destroyed meanwhile")
+
 // refreshIfRunning refreshes the crannog under its lock if it runs, and
 // reports whether it did.
 func (m *Manager) refreshIfRunning(t *target) (bool, error) {
@@ -85,7 +96,7 @@ func (m *Manager) refreshIfRunning(t *target) (bool, error) {
 	// it meanwhile.
 	lock, err := t.dir.lockExisting(m.waiting(t))
 	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, session.ErrReplaced) {
-		return false, fmt.Errorf("there is no crannog for %s", t.branch)
+		return false, errDestroyedMeanwhile
 	}
 	if err != nil {
 		return false, err

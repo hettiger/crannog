@@ -184,3 +184,19 @@ func TestCheckoutStartsTheSessionWhenTheRefreshFails(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 0, n)
 }
+
+// A crannog destroyed while waiting for its lock is reported as such:
+// crannog refresh -a skips it, crannog refresh says there is none.
+func TestRefreshACrannogDestroyedMeanwhile(t *testing.T) {
+	f := newFixture(t)
+	stubHelper(t)
+	tg := f.existing("main", defaultSetup(t))
+	f.running(tg)
+	require.NoError(t, tg.dir.removeAll())
+
+	_, err := f.m.refreshIfRunning(tg)
+	assert.ErrorIs(t, err, errDestroyedMeanwhile)
+	exists, err := tg.dir.exists()
+	require.NoError(t, err)
+	assert.False(t, exists, "the host directory is not created again")
+}
