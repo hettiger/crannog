@@ -52,9 +52,11 @@ repository, including `origin`.
 - **Refreshing:** `origin/*` belongs to the user's repository, so crannog
   keeps it current, as a `git fetch origin` would: it pushes every local
   branch to `origin/*` with force and removes the `origin/*` of branches
-  the user deleted. Tags the crannog does not have are added; tags it has
-  are never changed or removed, as they may be the agent's. The crannog's
-  local branches, the start branch included, are never touched.
+  the user deleted. It pushes every tag with force too: a tag the user
+  made or moved is a decision of the user and wins over the agent's tag of
+  the same name. Tags of other names are never removed, as they may be the
+  agent's. The crannog's local branches, the start branch included, are
+  never touched.
   `crannog checkout` refreshes a crannog that existed before when no
   session runs in it; a failure is only a warning, as the session matters
   more. While sessions run, the user refreshes with `crannog refresh`
@@ -105,9 +107,14 @@ Containers.
   technically harmless, but a second session would change `origin/*`
   under a working agent without the user asking for it; `crannog refresh`
   does that on purpose.
-- **Overwriting or pruning tags when refreshing:** would change or delete
-  tags the agent created. A tag the user moves keeps its old target in a
-  crannog that has it.
+- **Pruning tags when refreshing:** crannog cannot tell a tag the user
+  deleted from one the agent created; pruning would delete the agent's
+  tags. A tag the user deletes stays in a crannog that has it.
+- **Never overwriting tags when refreshing,** as `git fetch` does: a tag
+  the user moves would keep its old target in the crannog, and the user's
+  tag would lose to the agent's of the same name. Only adding the missing
+  tags also means reading the crannog's tags first, and a tag the agent
+  creates meanwhile makes the refresh fail.
 - **Running the user's `pre-push` hook:** it would run at every checkout
   that refreshes, e.g. a whole test suite, and a hook that fails for a
   crannog, such as one that uploads Git LFS objects, would leave every

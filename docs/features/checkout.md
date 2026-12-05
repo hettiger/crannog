@@ -82,7 +82,7 @@ branches.
    marker and adds the remote. A foreign remote of that name is an error.
    If no session runs then, also after a rebuild that ended them,
    [refreshes](refresh.md) the crannog: the local branches as `origin/*`,
-   new tags. With running sessions it leaves that to `crannog refresh`.
+   the tags. With running sessions it leaves that to `crannog refresh`.
    A failed refresh is a warning; the session starts with the crannog's
    previous state.
 6. Before the session: writes `crannog-proxy` to `/etc/hosts`, mirrors

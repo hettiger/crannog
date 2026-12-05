@@ -156,8 +156,9 @@ runs a session.
 ## Refresh
 
 Bringing the current state of the user's repository into a crannog: local
-branches as `origin/*`, the `origin/*` of deleted branches removed, new
-tags added. The crannog's own branches and existing tags stay as they are.
+branches as `origin/*`, the `origin/*` of deleted branches removed, the
+user's tags added or overwritten. The crannog's own branches and its tags
+of other names stay as they are.
 `crannog checkout` refreshes when no session runs, `crannog refresh` on
 request.
 

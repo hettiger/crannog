@@ -318,23 +318,24 @@ func TestRefreshCrannog(t *testing.T) {
 	testgit.Git(t, dir, "tag", "moved")
 	c := transferredCrannog(t, dir)
 
-	// The agent works on its start branch, adds a tag and a branch.
+	// The agent works on its start branch, adds tags and a branch.
 	agent := commit(t, c, "agent")
 	testgit.Git(t, c, "tag", "agent")
+	testgit.Git(t, c, "tag", "agent-only")
 	testgit.Git(t, c, "branch", "agent-branch")
 	// The user goes on: main moves, a branch is deleted, a branch replaces
-	// one of the same prefix, a tag moves, new tags come.
+	// one of the same prefix, a tag moves, a tag is deleted, new tags come.
 	host := commit(t, dir, "host")
 	testgit.Git(t, dir, "branch", "-q", "-D", "gone")
 	testgit.Git(t, dir, "branch", "-q", "-D", "fix")
 	testgit.Git(t, dir, "branch", "fix/a")
 	testgit.Git(t, dir, "branch", "new")
 	testgit.Git(t, dir, "tag", "-f", "moved")
+	testgit.Git(t, dir, "tag", "-d", "v1")
 	testgit.Git(t, dir, "tag", "v2")
 	testgit.Git(t, dir, "tag", "-a", "-m", "annotated", "v3")
-	// A tag of the agent's name elsewhere stays the agent's.
+	// The user's tag of the agent's name wins.
 	testgit.Git(t, dir, "tag", "agent", "HEAD~1")
-	before := refs(t, c, "refs/tags/moved")
 
 	var out bytes.Buffer
 	require.NoError(t, RefreshCrannog(dir, url, &out), out.String())
@@ -344,19 +345,20 @@ func TestRefreshCrannog(t *testing.T) {
 	assert.Equal(t, refs(t, dir, "refs/heads/"), strings.ReplaceAll(refs(t, c, "refs/remotes/origin/"), "refs/remotes/origin/", "refs/heads/"),
 		"origin/* mirrors the local branches")
 	assert.Equal(t, host, testgit.Git(t, c, "rev-parse", "refs/remotes/origin/main"))
-	assert.Equal(t, before, refs(t, c, "refs/tags/moved"), "an existing tag is never moved")
-	assert.Equal(t, agent, testgit.Git(t, c, "rev-parse", "refs/tags/agent"), "nor overwritten")
-	assert.Equal(t, refs(t, dir, "refs/tags/v2")+"\n"+refs(t, dir, "refs/tags/v3"), refs(t, c, "refs/tags/v2")+"\n"+refs(t, c, "refs/tags/v3"), "new tags come")
-	assert.Equal(t, "refs/tags/agent\nrefs/tags/moved\nrefs/tags/v1\nrefs/tags/v2\nrefs/tags/v3", testgit.Git(t, c, "for-each-ref", "--format=%(refname)", "refs/tags/"))
+	assert.Equal(t, refs(t, dir, "refs/tags/"), refs(t, c, "refs/tags/agent")+"\n"+refs(t, c, "refs/tags/moved")+"\n"+
+		refs(t, c, "refs/tags/v2")+"\n"+refs(t, c, "refs/tags/v3"), "the user's tags arrive, moved and overwritten ones included")
+	assert.Equal(t, agent, testgit.Git(t, c, "rev-parse", "refs/tags/agent-only"), "the agent's other tags stay")
+	assert.Equal(t, "refs/tags/agent\nrefs/tags/agent-only\nrefs/tags/moved\nrefs/tags/v1\nrefs/tags/v2\nrefs/tags/v3",
+		testgit.Git(t, c, "for-each-ref", "--format=%(refname)", "refs/tags/"), "a deleted tag stays")
 
-	// Nothing new: nothing changes, and no tags are pushed.
+	// Nothing new: nothing changes.
 	out.Reset()
 	all := refs(t, c, "")
 	require.NoError(t, RefreshCrannog(dir, url, &out), out.String())
 	assert.Equal(t, all, refs(t, c, ""))
 }
 
-// Without tags, only the branches are pushed.
+// Without tags, the refresh works as well.
 func TestRefreshCrannogWithoutTags(t *testing.T) {
 	dir := testgit.Init(t)
 	c := transferredCrannog(t, dir)

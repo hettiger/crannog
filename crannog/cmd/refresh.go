@@ -19,7 +19,8 @@ is what git fetch origin would be:
 
   - your local branches arrive as origin/*, and the origin/* of branches
     you deleted go away
-  - tags the crannog does not have yet arrive; tags it has stay as they are
+  - your tags arrive, also over the crannog's tags of the same name; its
+    tags of other names stay
 
 The crannog's own branches stay as they are, the branch it started from
 included.

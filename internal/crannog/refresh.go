@@ -11,7 +11,7 @@ import (
 	"github.com/hettiger/crannog/internal/ui"
 )
 
-// Refresh brings the local branches and new tags of the repository into
+// Refresh brings the local branches and tags of the repository into
 // the running crannog of a start branch, also while sessions run
 // (crannog refresh, ADR 0015). A stopped crannog is not started: the next
 // checkout refreshes it.
@@ -115,8 +115,7 @@ func (m *Manager) refreshIfRunning(t *target) (bool, error) {
 }
 
 // refresh pushes the local branches of the repository to the running
-// crannog as origin/* and adds the tags it does not have. The caller
-// holds the lock.
+// crannog as origin/*, and its tags. The caller holds the lock.
 func (m *Manager) refresh(t *target) error {
 	return m.UI.StepWithOutput("Refreshing the crannog of "+ui.Branch(t.branch), "Refreshed the crannog of "+ui.Branch(t.branch), func() error {
 		return git.RefreshCrannog(m.Repo.Dir, t.names.URL, m.UI.Out)

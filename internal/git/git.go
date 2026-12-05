@@ -426,61 +426,24 @@ func PushToCrannog(dir, url, branch string, out io.Writer) error {
 }
 
 // RefreshCrannog brings the state of the repository into a running
-// crannog, as a git fetch origin there would (ADR 0015): every branch as
+// crannog, which the user's state wins in (ADR 0015): every branch as
 // origin/*, with force, removing the origin/* of branches the repository
-// no longer has, and the tags the crannog does not have yet. Tags the
-// crannog has are never changed or removed, and its local branches stay as
-// they are. It pushes to the URL, not to a configured remote, neither
-// follows tags nor pushes submodules, and does not run the user's pre-push
-// hook, like PushToCrannog. git's output goes to out.
+// no longer has, and every tag, with force. Tags of other names, which may
+// be the agent's, stay, and so do the crannog's local branches. It pushes
+// to the URL, not to a configured remote, neither follows tags nor pushes
+// submodules, and does not run the user's pre-push hook, like
+// PushToCrannog. git's output goes to out.
 func RefreshCrannog(dir, url string, out io.Writer) error {
 	if _, err := crannogURL(url); err != nil {
-		return err
-	}
-	// The tags of the crannog are read first: a tag the push below cannot
-	// change is never in it, so it cannot fail on one.
-	missing, err := missingTags(dir, url)
-	if err != nil {
 		return err
 	}
 	if err := runTo(out, dir, "push", "--quiet", "--no-verify", "--prune", "--no-follow-tags", "--recurse-submodules=no",
 		url, "+refs/heads/*:refs/remotes/origin/*"); err != nil {
 		return err
 	}
-	if len(missing) == 0 {
-		return nil
-	}
-	args := []string{"push", "--quiet", "--no-verify", "--no-follow-tags", "--recurse-submodules=no", url}
-	for _, ref := range missing {
-		args = append(args, ref+":"+ref)
-	}
-	return runTo(out, dir, args...)
-}
-
-// missingTags returns the full refs of the repository's tags that the
-// crannog at url does not have, whatever its tags of other names point to.
-func missingTags(dir, url string) ([]string, error) {
-	local, err := run(dir, "for-each-ref", "--format=%(refname)", "refs/tags/")
-	if err != nil || local == "" {
-		return nil, err
-	}
-	remote, err := run(dir, "ls-remote", "--tags", "--refs", url)
-	if err != nil {
-		return nil, err
-	}
-	has := map[string]bool{}
-	for _, l := range strings.Split(remote, "\n") {
-		if _, ref, ok := strings.Cut(l, "\t"); ok {
-			has[ref] = true
-		}
-	}
-	var missing []string
-	for _, ref := range strings.Split(local, "\n") {
-		if !has[ref] {
-			missing = append(missing, ref)
-		}
-	}
-	return missing, nil
+	// Separately: --prune would delete the crannog's other tags.
+	return runTo(out, dir, "push", "--quiet", "--no-verify", "--no-follow-tags", "--recurse-submodules=no",
+		url, "+refs/tags/*:refs/tags/*")
 }
 
 // FetchFromCrannog fetches the branches of a running crannog into its

@@ -27,13 +27,14 @@ start branches of the repository's crannogs, running or not.
 
 Refreshing a crannog, here and in [checkout](checkout.md):
 
-1. Reads the tags the crannog has: `git ls-remote --tags --refs crannog::<slug>`.
-2. Pushes every local branch as `origin/*`, with force, and removes the
+1. Pushes every local branch as `origin/*`, with force, and removes the
    `origin/*` of branches the repository no longer has:
-   `git push --prune --no-follow-tags --recurse-submodules=no crannog::<slug> +refs/heads/*:refs/remotes/origin/*`.
-3. Pushes the tags the crannog does not have, each by its full name
-   (`refs/tags/<t>:refs/tags/<t>`), never with force. A tag the crannog
-   has, also one the agent created or one the user moved, stays as it is.
+   `git push --no-verify --prune --no-follow-tags --recurse-submodules=no crannog::<slug> +refs/heads/*:refs/remotes/origin/*`.
+2. Pushes every tag, with force:
+   `git push --no-verify --no-follow-tags --recurse-submodules=no crannog::<slug> +refs/tags/*:refs/tags/*`.
+   A tag the user moved arrives moved, and the user's tag replaces the
+   agent's tag of the same name. The crannog's tags of other names stay,
+   also those the user deleted.
 
 The crannog's local branches stay as they are, the start branch
 included. Like the initial transfer, it goes to the crannog's URL, not

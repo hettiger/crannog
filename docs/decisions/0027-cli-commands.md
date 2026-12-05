@@ -26,7 +26,7 @@ the state, it does without a command.
   | `crannog list` | Lists the repository's crannogs: start branch, status, sessions |
   | `crannog merge [branch]` | Fast-forwards `branch` to the branch of the same name in its running crannog |
   | `crannog push [branch]` | Does `merge`, then pushes `branch` where `git push` would push it |
-  | `crannog refresh [branch \| -a]` | Brings the user's branches and new tags into the running crannog of `branch`, or into all running ones |
+  | `crannog refresh [branch \| -a]` | Brings the user's branches and tags into the running crannog of `branch`, or into all running ones |
   | `crannog ssh [branch] [-- command...]` | Opens a shell over SSH in the running crannog of `branch`, or runs a command there |
   | `crannog ssh [branch] -H` / `-p` / `-Hp` [`-c`] | Prints the crannog's SSH host, the repository's path in it, or `<host>:<path>`; copies it to the clipboard |
   | `crannog open [branch] [-c]` | Opens the running crannog of `branch` in the browser, or copies the URL |
@@ -102,7 +102,7 @@ the state, it does without a command.
   upstream on that remote has another name. Without a push remote and
   an upstream it changes nothing; crannog never sets either
   ([ADR 0015](0015-git-causeway.md)).
-- **`refresh`** brings the user's local branches as `origin/*` and new
+- **`refresh`** brings the user's local branches as `origin/*` and their
   tags into the running crannog of `branch`, also while sessions run
   ([ADR 0015](0015-git-causeway.md)); `-a` (`--all`) does it for every
   running crannog of the repository and goes on after a failure. It
