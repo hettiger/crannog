@@ -386,6 +386,23 @@ func TestPushingToACrannogIgnoresSubmodules(t *testing.T) {
 	assert.Equal(t, testgit.Git(t, dir, "rev-parse", "HEAD"), testgit.Git(t, c, "rev-parse", "refs/remotes/origin/main"))
 }
 
+// The transfer and the refresh never run the user's pre-push hook: it
+// guards publishing, and a crannog is a local sandbox.
+func TestPushingToACrannogSkipsThePrePushHook(t *testing.T) {
+	dir := testgit.Init(t)
+	testgit.Git(t, dir, "tag", "v1")
+	hooks := t.TempDir()
+	testgit.WriteFile(t, hooks, "pre-push", "#!/bin/sh\nexit 1\n", 0o755)
+	testgit.Git(t, dir, "config", "core.hooksPath", hooks)
+
+	c := transferredCrannog(t, dir)
+	host := commit(t, dir, "host")
+	testgit.Git(t, dir, "tag", "v2")
+	require.NoError(t, RefreshCrannog(dir, url, &bytes.Buffer{}))
+	assert.Equal(t, host, testgit.Git(t, c, "rev-parse", "refs/remotes/origin/main"))
+	assert.Equal(t, host, testgit.Git(t, c, "rev-parse", "refs/tags/v2"))
+}
+
 func TestPushBranchToUpstream(t *testing.T) {
 	dir := testgit.Init(t)
 	parent := t.TempDir()

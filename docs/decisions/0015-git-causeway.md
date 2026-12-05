@@ -60,6 +60,10 @@ repository, including `origin`.
   more. While sessions run, the user refreshes with `crannog refresh`
   ([ADR 0027](0027-cli-commands.md)), so the state changes under a working
   agent only when the user asks for it.
+- **No hooks on the host:** the initial transfer and the refresh skip the
+  user's `pre-push` hook. Such hooks guard publishing, e.g. by running the
+  tests or checking what leaves the machine; a crannog is a local sandbox,
+  and nothing is published.
 - **Destroy** happens only when the user asks for it, never automatically.
   crannog says that commits that are not in the user's repository and
   uncommitted changes in the crannog are lost, and the user confirms;
@@ -104,6 +108,10 @@ Containers.
 - **Overwriting or pruning tags when refreshing:** would change or delete
   tags the agent created. A tag the user moves keeps its old target in a
   crannog that has it.
+- **Running the user's `pre-push` hook:** it would run at every checkout
+  that refreshes, e.g. a whole test suite, and a hook that fails for a
+  crannog, such as one that uploads Git LFS objects, would leave every
+  crannog with a stale state.
 - **The agent clones from the upstream host via the proxy:** misses the
   user's local, unpushed commits and bypasses the git causeway.
 - **A remote named like the crannog or the branch:** not recognizable,

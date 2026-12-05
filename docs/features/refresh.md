@@ -38,7 +38,7 @@ Refreshing a crannog, here and in [checkout](checkout.md):
 The crannog's local branches stay as they are, the start branch
 included. Like the initial transfer, it goes to the crannog's URL, not
 to a configured remote. Only committed history is pushed. The user's
-`pre-push` hook runs, as with any `git push`.
+`pre-push` hook does not run.
 
 `crannog refresh [branch]`:
 
