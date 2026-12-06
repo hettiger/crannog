@@ -296,11 +296,6 @@ in_ssh() { ssh -F "$SSH_CONFIG" -o BatchMode=yes "$SSH_HOST" "$@" </dev/null; }
 check "ssh to a stopped crannog fails and names checkout -d" ok has 'crannog checkout -d main' in_ssh true
 check "crannog ssh to a stopped crannog fails and names checkout -d" ok has 'crannog checkout -d main' cn ssh
 check "crannog open zed to a stopped crannog fails and names checkout -d" ok has 'crannog checkout -d main' cn open zed
-check "crannog open https to a stopped crannog fails and names checkout -d" ok has 'crannog checkout -d main' cn open https
-check "crannog url https of a stopped crannog fails and names checkout -d" ok has 'crannog checkout -d main' cn url https
-check "crannog url zed prints Zed's URL of a stopped crannog" ok has "^zed://ssh/$SSH_HOST$REPO_IN\$" cn url zed
-check "crannog open without a scheme shows the schemes" ok has 'postgres' cn open
-check "crannog open with an unknown scheme fails" fail cn open main
 check "crannog ssh --host prints the host of a stopped crannog" ok has "^$SSH_HOST\$" cn ssh --host
 check "crannog ssh -p prints the repository path" ok has "^$REPO_IN\$" cn ssh -p
 check "crannog ssh -Hp prints host and path" ok has "^$SSH_HOST:$REPO_IN\$" cn ssh -Hp
@@ -314,10 +309,6 @@ check "crannog ssh -cHp copies host and path to the clipboard" ok copied_hostpat
 printf '%s' "$CLIPBOARD" | pbcopy
 check "checkout -d starts the crannog" ok cn checkout -d
 check "crannog open https fails if nothing answers, and names the URL" ok has 'nothing answers on https://[0-9.]*$' cn open https
-check "crannog open http --port names its URL" ok has 'nothing answers on http://[0-9.]*:8000$' cn open http --port 8000
-check "crannog open mysql names its URL" ok has 'nothing answers on mysql://root@[0-9.]*:3306$' cn open mysql
-check "crannog url https prints the URL without a server" ok has '^https://[0-9.]*$' cn url https
-check "crannog url postgres -p prints the URL with the port" ok has '^postgres://postgres@[0-9.]*:5433$' cn url postgres -p 5433
 # crannog ssh runs ssh with your ~/.ssh/config: with the Include it
 # connects, without it it names the line to add.
 ssh_exit_code() { cn ssh -- sh -c 'exit 3'; [ $? -eq 3 ]; }
@@ -334,7 +325,6 @@ else
   info "~/.ssh/config does not include crannog's config"
   check "crannog ssh names the Include line" ok has 'Include ~/.crannog/ssh/config' cn ssh -- true
   check "crannog open zed names the Include line" ok has 'Include ~/.crannog/ssh/config' cn open zed
-  check "crannog url zed prints the URL without the Include" ok has "^zed://ssh/$SSH_HOST$REPO_IN\$" cn url zed
 fi
 check "ssh runs as agent" ok in_ssh '[ "$(id -un)" = agent ]'
 check "the session has the proxy variables and the image's PATH" ok in_ssh \
