@@ -2,8 +2,8 @@
 #
 # End-to-end smoke test of crannog on macOS 26 / Apple Silicon with Apple
 # Containers. Builds real crannogs from a temporary repository with the
-# default preset and checks checkout, sessions, the git causeway (with merge
-# and push), the proxy
+# default preset and checks checkout, sessions, the git causeway (with merge,
+# push and refresh), the proxy
 # causeway, the shared directory, detached sessions, stop, the SSH causeway,
 # apply (reload and rebuild), list, secrets, destroy and self-repair.
 #
@@ -238,7 +238,15 @@ check "the agent's commit is in the worktree" ok test -f "$REPO/up.txt"
 g config --unset branch.main.remote
 g config --unset branch.main.merge
 g remote remove smoke-up
+g branch smoke-refresh; g tag v2
+check "crannog refresh while a session runs" ok has 'Refreshed the crannog of main' cn refresh
+check "new branch as origin/*, user's main as origin/main, new tag" ok in_main \
+  "git rev-parse -q --verify refs/remotes/origin/smoke-refresh && git rev-parse -q --verify refs/tags/v2 &&
+   [ \"\$(git rev-parse refs/remotes/origin/main)\" = $(g rev-parse refs/heads/main) ]"
+g branch -q -D smoke-refresh
 stop_bg main
+check "checkout without sessions refreshes: deleted branch gone" ok in_main \
+  '! git rev-parse -q --verify refs/remotes/origin/smoke-refresh'
 check "crannog stopped after the last session" ok [ "$(status_of main)" = "stopped 0" ]
 check "remote removed when stopped" ok [ -z "$(remotes)" ]
 check "fetching a stopped crannog fails (helper never starts it)" fail g fetch -q "crannog::${REMOTE#crannog-}"

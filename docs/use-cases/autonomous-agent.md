@@ -1,7 +1,7 @@
 # Let a coding agent work autonomously
 
 - **Actor:** User
-- **Features:** [checkout](../features/checkout.md), [apply](../features/apply.md), [stop](../features/stop.md), [destroy](../features/destroy.md), [list](../features/list.md), [merge](../features/merge.md), [push](../features/push.md), [preset publish](../features/preset-publish.md), [git-remote-crannog](../features/git-remote-crannog.md), [default preset](../features/default-preset.md), [setup](../features/setup.md)
+- **Features:** [checkout](../features/checkout.md), [apply](../features/apply.md), [stop](../features/stop.md), [destroy](../features/destroy.md), [list](../features/list.md), [merge](../features/merge.md), [push](../features/push.md), [refresh](../features/refresh.md), [preset publish](../features/preset-publish.md), [git-remote-crannog](../features/git-remote-crannog.md), [default preset](../features/default-preset.md), [setup](../features/setup.md)
 
 ## Goal
 

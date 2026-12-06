@@ -49,6 +49,23 @@ repository, including `origin`.
   crannog looks like a fresh clone; only the start branch is a local branch.
   Only committed history enters a crannog: uncommitted changes and untracked
   files (e.g. `.env`) stay on the host.
+- **Refreshing:** `origin/*` belongs to the user's repository, so crannog
+  keeps it current, as a `git fetch origin` would: it pushes every local
+  branch to `origin/*` with force and removes the `origin/*` of branches
+  the user deleted. It pushes every tag with force too: a tag the user
+  made or moved is a decision of the user and wins over the agent's tag of
+  the same name. Tags of other names are never removed, as they may be the
+  agent's. The crannog's local branches, the start branch included, are
+  never touched.
+  `crannog checkout` refreshes a crannog that existed before when no
+  session runs in it; a failure is only a warning, as the session matters
+  more. While sessions run, the user refreshes with `crannog refresh`
+  ([ADR 0027](0027-cli-commands.md)), so the state changes under a working
+  agent only when the user asks for it.
+- **No hooks on the host:** the initial transfer and the refresh skip the
+  user's `pre-push` hook. Such hooks guard publishing, e.g. by running the
+  tests or checking what leaves the machine; a crannog is a local sandbox,
+  and nothing is published.
 - **Destroy** happens only when the user asks for it, never automatically.
   crannog says that commits that are not in the user's repository and
   uncommitted changes in the crannog are lost, and the user confirms;
@@ -80,6 +97,28 @@ Containers.
 - **`core.sshCommand` per repository:** also applies to `origin`.
 - **One remote for all crannogs** (helper dispatching refs to crannogs): needs
   rules mapping branches to crannogs and considerably more helper code.
+- **The user's branches as local branches in the crannog:** an agent
+  could use `main` instead of `origin/main`, but every fetch from the
+  crannog would bring all of them back, once per crannog, and refreshing
+  them would overwrite or fail on the agent's commits to them.
+- **Transferring only at the build:** the user's branches in a crannog
+  go stale; the agent cannot merge what was merged on the host since.
+- **Refreshing at every checkout, also next to running sessions:**
+  technically harmless, but a second session would change `origin/*`
+  under a working agent without the user asking for it; `crannog refresh`
+  does that on purpose.
+- **Pruning tags when refreshing:** crannog cannot tell a tag the user
+  deleted from one the agent created; pruning would delete the agent's
+  tags. A tag the user deletes stays in a crannog that has it.
+- **Never overwriting tags when refreshing,** as `git fetch` does: a tag
+  the user moves would keep its old target in the crannog, and the user's
+  tag would lose to the agent's of the same name. Only adding the missing
+  tags also means reading the crannog's tags first, and a tag the agent
+  creates meanwhile makes the refresh fail.
+- **Running the user's `pre-push` hook:** it would run at every checkout
+  that refreshes, e.g. a whole test suite, and a hook that fails for a
+  crannog, such as one that uploads Git LFS objects, would leave every
+  crannog with a stale state.
 - **The agent clones from the upstream host via the proxy:** misses the
   user's local, unpushed commits and bypasses the git causeway.
 - **A remote named like the crannog or the branch:** not recognizable,
@@ -118,7 +157,9 @@ Containers.
   crannog. Once a crannog is stopped, its remote-tracking refs are gone
   too, so only a session shows what is in it.
 - A crannog that cannot start can still be destroyed.
-- `git fetch origin` fails inside the crannog; agents need to be told.
+- `git fetch origin` fails inside the crannog; agents need to be told,
+  also that the user's branches are `origin/*` and that the user brings
+  them up to date with `crannog refresh`.
 - Git LFS objects and submodules are not transferred by the helper and need
   extra handling if required.
 - Over `connect`, git uses protocol v0. This works, but ref negotiation is

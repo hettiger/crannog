@@ -366,7 +366,8 @@ func TestCheckoutRecreatesMissingObjects(t *testing.T) {
 			tg := f.existing("main", s)
 			tc.lose(f, tg)
 
-			require.NoError(t, f.m.ensureRunning(tg, presetSource(t, tc.setup)), f.out.String())
+			_, err := f.m.ensureRunning(tg, presetSource(t, tc.setup))
+			require.NoError(t, err, f.out.String())
 			calls := withoutExec(f.rt.calls)
 			want := tc.calls(tg)
 			require.GreaterOrEqual(t, len(calls), len(want))
@@ -394,7 +395,8 @@ func TestMissingWorkVolume(t *testing.T) {
 	delete(f.rt.containers, tg.names.Container)
 
 	want := "the work volume of the crannog of main is missing"
-	require.ErrorContains(t, f.m.ensureRunning(tg, presetSource(t, s)), want)
+	_, err := f.m.ensureRunning(tg, presetSource(t, s))
+	require.ErrorContains(t, err, want)
 	require.ErrorContains(t, f.m.Apply(""), want)
 	assert.Empty(t, f.rt.calls)
 }

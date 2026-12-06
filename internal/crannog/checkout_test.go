@@ -184,7 +184,9 @@ func TestCheckoutUsesTheCurrentHostValues(t *testing.T) {
 		}
 		f.rt.calls = nil
 		delete(f.rt.files, "/home/agent/.crannog/agents/claude/CLAUDE.md")
-		require.NoError(t, f.m.ensureRunning(tg, src), v)
+		built, err := f.m.ensureRunning(tg, src)
+		require.NoError(t, err, v)
+		assert.False(t, built, v)
 		command, err := f.m.sessionCommand(tg, nil, false)
 		require.NoError(t, err, v)
 		assert.NotEmpty(t, command)
