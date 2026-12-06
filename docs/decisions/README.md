@@ -14,7 +14,7 @@ current state ([ADR 0004](0004-knowledge-base.md)). New ADRs use
 | [0003](0003-english-only.md) English-only | Everything in the repository is English |
 | [0004](0004-knowledge-base.md) Knowledge base | `docs/` as knowledge base; what ADRs hold; revised in place until the first release |
 | [0005](0005-domain-language.md) Domain language | Crannog and causeway as the only metaphors |
-| [0006](0006-repository-layout.md) Repository layout | One directory per binary, Cobra commands in `crannog/cmd/`, one module, version injection, `install.sh`, `e2e/` |
+| [0006](0006-repository-layout.md) Repository layout | One directory per binary, Cobra commands in `crannog/cmd/`, one file per command and subcommand, one module, version injection, `install.sh`, `e2e/` |
 | [0007](0007-go-dependencies.md) Go dependencies | Direct dependencies and what uses the standard library |
 
 ## Sandbox
@@ -44,7 +44,7 @@ current state ([ADR 0004](0004-knowledge-base.md)). New ADRs use
 
 | ADR | Decides |
 | --- | ------- |
-| [0032](0032-ssh-causeway.md) SSH causeway | `ProxyCommand` to `sshd -i` over `container exec`, no port; opt-in `Include` in the user's SSH config, which `crannog ssh` and `crannog open --zed` check for; not a session; keys generated on the host |
+| [0032](0032-ssh-causeway.md) SSH causeway | `ProxyCommand` to `sshd -i` over `container exec`, no port; opt-in `Include` in the user's SSH config, which `crannog ssh` and `crannog open zed` check for; not a session; keys generated on the host |
 
 ## Crannogs
 
@@ -70,7 +70,7 @@ current state ([ADR 0004](0004-knowledge-base.md)). New ADRs use
 
 | ADR | Decides |
 | --- | ------- |
-| [0027](0027-cli-commands.md) CLI commands | Command set, `[branch]`, arguments after `--`, `merge` (fast-forward only) and `push` (to the push remote or upstream), `refresh` (`-a`), `ssh` with `-H`/`-p`/`-Hp` and `-c`, `open` (browser, `--zed`, `--mysql`/`--postgres`, `-c`), interaction and `--yes`, `--help`/`--version` and hidden `help`/`completion`/`man`, argument completion |
+| [0027](0027-cli-commands.md) CLI commands | Command set, `[branch]`, arguments after `--`, `merge` (fast-forward only) and `push` (to the push remote or upstream), `refresh` (`-a`), `ssh` with `-H`/`-p`/`-Hp` and `-c`, `open <scheme>` (`https`, `http`, `zed`, `mysql`, `postgres`, named after the URL scheme), `url <scheme>` (prints, `-c`), interaction and `--yes`, `--help`/`--version` and hidden `help`/`completion`/`man`, argument completion |
 | [0034](0034-cli-output.md) CLI output | Messages through building blocks in `internal/ui`, fang's colors, steps with huh's spinner (`Creating` → `✓ Created`), build output visible, Ctrl-C during a step, symbols without a terminal |
 
 ## Agents

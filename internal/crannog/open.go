@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/netip"
+	"slices"
 	"time"
 
 	"github.com/hettiger/crannog/internal/open"
@@ -12,138 +13,205 @@ import (
 // tcpCheckTimeout bounds the check that a server answers.
 const tcpCheckTimeout = 2 * time.Second
 
-// WebOptions are the options of crannog open for the browser.
-type WebOptions struct {
-	// Insecure opens http instead of https.
-	Insecure bool
-	// Port is the server's port; 0 is the scheme's default.
-	Port uint16
+// Scheme is what crannog open opens and crannog url prints, named after
+// the scheme of its URL (ADR 0027).
+type Scheme string
+
+// The schemes crannog open and crannog url know.
+const (
+	// HTTPS is a web server on the crannog's address.
+	HTTPS Scheme = "https"
+	// HTTP is a web server on the crannog's address, without TLS.
+	HTTP Scheme = "http"
+	// Zed is the repository in the crannog as a remote project of Zed,
+	// over the SSH causeway.
+	Zed Scheme = "zed"
+	// MySQL is a MySQL server on the crannog's address.
+	MySQL Scheme = "mysql"
+	// Postgres is a PostgreSQL server on the crannog's address.
+	Postgres Scheme = "postgres"
+)
+
+// Schemes returns the schemes crannog open and crannog url know, in the
+// order their messages name them.
+func Schemes() []Scheme {
+	return []Scheme{HTTPS, HTTP, Zed, MySQL, Postgres}
 }
 
-// WebServer is a server in a running crannog that accepts connections.
-type WebServer struct {
-	insecure bool
-	ip       netip.Addr
-	port     uint16
-}
-
-// URL returns the server's URL.
-func (s WebServer) URL() string { return open.WebURL(s.insecure, s.ip, s.port) }
-
-// WebServer returns the server at the address of the running crannog of
-// a start branch, if something accepts connections there.
-func (m *Manager) WebServer(branchArg string, o WebOptions) (WebServer, error) {
-	ip, err := m.address(branchArg)
-	if err != nil {
-		return WebServer{}, err
+// DefaultPort returns the port a server of the scheme listens on unless
+// the user names another, 0 for a scheme without a port (zed).
+func (s Scheme) DefaultPort() uint16 {
+	switch s {
+	case HTTPS:
+		return 443
+	case HTTP:
+		return 80
+	case MySQL:
+		return open.MySQL.DefaultPort()
+	case Postgres:
+		return open.Postgres.DefaultPort()
 	}
-	s := WebServer{insecure: o.Insecure, ip: ip, port: o.Port}
-	port := o.Port
-	if port == 0 {
-		port = 443
-		if o.Insecure {
-			port = 80
-		}
-	}
-	if err := m.checkAnswers(netip.AddrPortFrom(ip, port), s.URL()); err != nil {
-		return WebServer{}, err
-	}
-	return s, nil
+	return 0
 }
 
-// OpenWeb opens a crannog's server in the browser.
-func (m *Manager) OpenWeb(s WebServer) error {
-	return m.Opener.Web(s.insecure, s.ip, s.port)
+// HasPort reports whether the user may name the port of the scheme's
+// server: every scheme with a default port.
+func (s Scheme) HasPort() bool { return s.DefaultPort() != 0 }
+
+// database returns the database of a database scheme, "" for any other.
+func (s Scheme) database() open.Database {
+	switch s {
+	case MySQL:
+		return open.MySQL
+	case Postgres:
+		return open.Postgres
+	}
+	return ""
 }
 
-// DatabaseServer is a database server in a running crannog that accepts
-// connections.
-type DatabaseServer struct {
-	db   open.Database
-	ip   netip.Addr
+// endpoint is where the URL of a scheme leads in a crannog: a server on
+// its address, or for zed the repository over the SSH causeway.
+type endpoint struct {
+	scheme Scheme
+	t      *target
+	// ip is the crannog's address; zed has none.
+	ip netip.Addr
+	// port is the port the user named, 0 for the scheme's default.
 	port uint16
 }
 
-// URL returns the server's URL for a database client.
-func (s DatabaseServer) URL() string { return open.DatabaseURL(s.db, s.ip, s.port) }
-
-// DatabaseServer returns the database server at the address of the
-// running crannog of a start branch, on port or by default the database's
-// default port, if something accepts connections there.
-func (m *Manager) DatabaseServer(branchArg string, db open.Database, port uint16) (DatabaseServer, error) {
-	ip, err := m.address(branchArg)
+// endpoint returns the endpoint of a scheme in the crannog of a start
+// branch. A server needs the crannog running, for its address; zed needs
+// only the crannog. It checks nothing else.
+func (m *Manager) endpoint(branchArg string, s Scheme, port uint16) (endpoint, error) {
+	if !s.known() {
+		return endpoint{}, fmt.Errorf("unknown scheme %q", s)
+	}
+	if port != 0 && !s.HasPort() {
+		return endpoint{}, fmt.Errorf("%s has no port", s)
+	}
+	if s == Zed {
+		t, err := m.crannogOf(branchArg)
+		if err != nil {
+			return endpoint{}, err
+		}
+		return endpoint{scheme: s, t: t}, nil
+	}
+	t, ip, err := m.address(branchArg)
 	if err != nil {
-		return DatabaseServer{}, err
+		return endpoint{}, err
 	}
-	if port == 0 {
-		port = db.DefaultPort()
-	}
-	s := DatabaseServer{db: db, ip: ip, port: port}
-	if err := m.checkAnswers(netip.AddrPortFrom(ip, port), s.URL()); err != nil {
-		return DatabaseServer{}, err
-	}
-	return s, nil
+	return endpoint{scheme: s, t: t, ip: ip, port: port}, nil
 }
 
-// OpenDatabase opens a crannog's database server in a database client.
-func (m *Manager) OpenDatabase(s DatabaseServer) error {
-	return m.Opener.Database(s.db, s.ip, s.port)
+// known reports whether crannog knows the scheme.
+func (s Scheme) known() bool {
+	return slices.Contains(Schemes(), s)
 }
 
-// address returns the address of the running crannog of a start branch on
-// its network, which the Mac reaches.
-func (m *Manager) address(branchArg string) (netip.Addr, error) {
-	t, err := m.crannogOf(branchArg)
-	if err != nil {
-		return netip.Addr{}, err
+// url returns the endpoint's URL: a web server's without its scheme's
+// default port, unless the user named it, a database server's always with
+// its port.
+func (m *Manager) url(e endpoint) string {
+	switch e.scheme {
+	case Zed:
+		return open.ZedSSHURL(e.t.names.Container, m.Repo.PathInCrannog())
+	case MySQL, Postgres:
+		return open.DatabaseURL(e.scheme.database(), e.ip, e.port)
 	}
-	st, err := m.status(t.names)
-	if err != nil {
-		return netip.Addr{}, err
-	}
-	if !st.running() {
-		return netip.Addr{}, errNotRunning(t.branch, "")
-	}
-	ip, err := netip.ParseAddr(st.crannog.IPv4On(t.names.Network))
-	if err != nil {
-		return netip.Addr{}, fmt.Errorf("the crannog of %s has no address on its network %s", t.branch, t.names.Network)
-	}
-	return ip, nil
+	return open.WebURL(e.scheme == HTTP, e.ip, e.port)
 }
 
-// checkAnswers returns an error naming url unless something accepts a TCP
-// connection on addr within tcpCheckTimeout.
-func (m *Manager) checkAnswers(addr netip.AddrPort, url string) error {
-	ctx, cancel := context.WithTimeout(context.Background(), tcpCheckTimeout)
-	defer cancel()
-	if err := m.TCPChecker.Accepts(ctx, addr); err != nil {
-		return fmt.Errorf("nothing answers on %s", url)
+// URL returns the URL of a scheme for the crannog of a start branch, on
+// port or the scheme's default port, for crannog url. It checks only what
+// the URL is built from: a server's URL needs the crannog running, for its
+// address, but not that something answers; zed's needs only the crannog,
+// not the user's SSH config. It never starts a crannog.
+func (m *Manager) URL(branchArg string, s Scheme, port uint16) (string, error) {
+	e, err := m.endpoint(branchArg, s, port)
+	if err != nil {
+		return "", err
 	}
+	return m.url(e), nil
+}
+
+// Open opens the URL of a scheme for the running crannog of a start
+// branch, on port or the scheme's default port, in its app on the host:
+// https and http in the browser, mysql and postgres in a database client,
+// zed in Zed. First it checks that a server's port accepts connections,
+// or for zed, as crannog ssh does, that the user's ssh reaches the
+// crannog. It never starts a crannog.
+func (m *Manager) Open(branchArg string, s Scheme, port uint16) error {
+	e, err := m.endpoint(branchArg, s, port)
+	if err != nil {
+		return err
+	}
+	u := m.url(e)
+	var app string
+	switch s {
+	case Zed:
+		if err := m.checkSSH(e.t); err != nil {
+			return err
+		}
+		if err := m.Opener.ZedSSH(e.t.names.Container, m.Repo.PathInCrannog()); err != nil {
+			return err
+		}
+		app = "Zed"
+	case MySQL, Postgres:
+		if err := m.checkAnswers(e, u); err != nil {
+			return err
+		}
+		if err := m.Opener.Database(s.database(), e.ip, e.port); err != nil {
+			return err
+		}
+		app = "your database client"
+	default:
+		if err := m.checkAnswers(e, u); err != nil {
+			return err
+		}
+		if err := m.Opener.Web(s == HTTP, e.ip, e.port); err != nil {
+			return err
+		}
+		app = "your browser"
+	}
+	m.UI.Done("Opened %s in %s", u, app)
 	return nil
 }
 
-// ZedProject is the repository in a running crannog that the user's ssh
-// reaches, as Zed opens it.
-type ZedProject struct {
-	host, dir string
-}
-
-// URL returns Zed's URL of the project.
-func (p ZedProject) URL() string { return open.ZedSSHURL(p.host, p.dir) }
-
-// ZedProject returns the repository in the running crannog of a start
-// branch, after the same checks as crannog ssh.
-func (m *Manager) ZedProject(branchArg string) (ZedProject, error) {
-	t, err := m.sshTarget(branchArg)
+// address returns the crannog of a start branch and its address on its
+// network, which the Mac reaches, if it runs.
+func (m *Manager) address(branchArg string) (*target, netip.Addr, error) {
+	t, err := m.crannogOf(branchArg)
 	if err != nil {
-		return ZedProject{}, err
+		return nil, netip.Addr{}, err
 	}
-	return ZedProject{host: t.names.Container, dir: m.Repo.PathInCrannog()}, nil
+	st, err := m.status(t.names)
+	if err != nil {
+		return nil, netip.Addr{}, err
+	}
+	if !st.running() {
+		return nil, netip.Addr{}, errNotRunning(t.branch, "")
+	}
+	ip, err := netip.ParseAddr(st.crannog.IPv4On(t.names.Network))
+	if err != nil {
+		return nil, netip.Addr{}, fmt.Errorf("the crannog of %s has no address on its network %s", t.branch, t.names.Network)
+	}
+	return t, ip, nil
 }
 
-// OpenZed opens a project in Zed.
-func (m *Manager) OpenZed(p ZedProject) error {
-	return m.Opener.ZedSSH(p.host, p.dir)
+// checkAnswers returns an error naming url unless something accepts a TCP
+// connection on the port of a server's endpoint within tcpCheckTimeout.
+func (m *Manager) checkAnswers(e endpoint, url string) error {
+	port := e.port
+	if port == 0 {
+		port = e.scheme.DefaultPort()
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), tcpCheckTimeout)
+	defer cancel()
+	if err := m.TCPChecker.Accepts(ctx, netip.AddrPortFrom(e.ip, port)); err != nil {
+		return fmt.Errorf("nothing answers on %s", url)
+	}
+	return nil
 }
 
 // SSHAddress returns the SSH host of the crannog of a start branch and

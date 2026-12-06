@@ -96,4 +96,18 @@ func TestCommandCompletion(t *testing.T) {
 	assert.Equal(t, []string{"feature/x", "main"}, run("checkout", ""))
 	assert.Equal(t, []string{"feature/x"}, run("checkout", "f"))
 	assert.Contains(t, run("preset", "publish", ""), "default")
+
+	// open and url complete the schemes, then the start branches: there
+	// are no crannogs here.
+	for _, c := range []string{"open", "url"} {
+		var schemes []string
+		for _, l := range run(c, "") {
+			name, _, _ := strings.Cut(l, "\t")
+			schemes = append(schemes, name)
+		}
+		assert.ElementsMatch(t, []string{"https", "http", "zed", "mysql", "postgres"}, schemes, c)
+		assert.Equal(t, []string{"http", "https"}, schemes[:2], c)
+		assert.Empty(t, run(c, "https", ""), c)
+		assert.Empty(t, run(c, "zed", "main", ""), c)
+	}
 }

@@ -66,7 +66,7 @@ rsync -a "$(crannog ssh feature/x --hostpath)/build/" ./build/
 
 ### Zed
 
-`crannog open --zed` opens the repository in the crannog in Zed; see
+`crannog open zed` opens the repository in the crannog in Zed; see
 [open](open.md), also for Zed's settings.
 
 ### JetBrains IDEs (PhpStorm)

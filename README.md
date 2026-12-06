@@ -107,9 +107,10 @@ git push crannog-<slug> main          # your new commits into the crannog
 | `crannog push [branch]` | Does `merge`, then pushes the branch where `git push` would |
 | `crannog ssh [branch] [-- command...]` | Opens a shell over SSH in a running crannog |
 | `crannog ssh [branch] -H` / `-p` / `-Hp` | Prints the crannog's SSH host, the path in it, or `<host>:<path>` for scp; `-c` copies it |
-| `crannog open [branch]` | Opens a running crannog in the browser (`-i` for http, `-p` for a port); `-c` copies the URL |
-| `crannog open [branch] --zed` | Opens a running crannog in Zed; `-c` copies the URL |
-| `crannog open [branch] --mysql` / `--postgres` | Opens a running crannog's database server in a database client (`-p` for a port); `-c` copies the URL |
+| `crannog open https\|http [branch]` | Opens a running crannog in the browser (`-p` for a port) |
+| `crannog open zed [branch]` | Opens a running crannog in Zed |
+| `crannog open mysql\|postgres [branch]` | Opens a running crannog's database server in a database client (`-p` for a port) |
+| `crannog url <scheme> [branch]` | Prints the URL `open` opens, e.g. for `curl`; `-c` copies it |
 | `crannog preset publish [name]` | Writes a preset to `.crannog/` |
 | `crannog preset list` | Lists all presets |
 | `crannog secret set <name>` | Sets a secret the proxy adds to requests: globally, `-r` for the repository, `-c` for a crannog |
@@ -133,21 +134,27 @@ Include ~/.crannog/ssh/config
 ```
 
 crannog never edits `~/.ssh` itself. Then open a shell with `crannog ssh`,
-open the repository in Zed with `crannog open --zed`, or connect tools to
+open the repository in Zed with `crannog open zed`, or connect tools to
 the host `crannog ssh --host` prints:
 
 ```sh
 crannog checkout -d
 crannog ssh
-crannog open --zed
+crannog open zed
 scp notes.txt "$(crannog ssh -Hp)/"
 ```
 
-`crannog open` opens a server in the crannog in your browser, at the
-crannog's address.
+`crannog open https` (or `http`, with `-p` for a port) opens a server in
+the crannog in your browser, at the crannog's address, and
+`crannog url https` prints that URL for scripts:
+
+```sh
+crannog open http -p 8080
+curl -s "$(crannog url https)/health"
+```
 
 See [SSH causeway](docs/features/ssh.md) for Zed, JetBrains IDEs, Rex and
-caveats, and [open](docs/features/open.md).
+caveats, [open](docs/features/open.md) and [url](docs/features/url.md).
 
 ## Configuration
 
