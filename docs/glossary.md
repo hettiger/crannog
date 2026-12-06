@@ -119,7 +119,7 @@ The causeway through which code enters a crannog and the agent's results
 ## Global configuration
 
 `~/.crannog/config.yml`: settings of the user's Mac that apply to all
-repositories, such as the network pool. Unlike a setup, it is not versioned
+repositories, such as the [network pool](#network-pool). Unlike a setup, it is not versioned
 and needs no approval.
 
 - **Not to be confused with:** setup, a repository's `.crannog/`
@@ -138,6 +138,14 @@ to the agent; crannog replaces it whenever a session starts.
 ## Mount causeway
 
 An optional causeway that mounts a volume from the host into a crannog.
+
+## Network pool
+
+The private IPv4 range, `network.pool` in the global configuration, from
+which each crannog's network gets a `/29` subnet
+([ADR 0036](decisions/0036-network-subnets.md)).
+
+- **In code:** `globalconfig.Config.NetworkPool`, package `subnet`
 
 ## Preset
 
