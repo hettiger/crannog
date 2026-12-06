@@ -17,6 +17,7 @@ can be interrupted at any point.
 
   ```
   ~/.crannog/
+    config.yml                  # global configuration, optional (ADR 0023)
     agents/                     # agent homes (ADR 0011)
     cache/                      # package caches (ADR 0012)
     presets/<name>/             # user presets (ADR 0026)

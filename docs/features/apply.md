@@ -2,7 +2,7 @@
 
 - **Status:** Implemented
 - **Use cases:** [Let a coding agent work autonomously](../use-cases/autonomous-agent.md)
-- **Decisions:** [0019](../decisions/0019-sessions-and-auto-stop.md), [0021](../decisions/0021-crannog-state-on-the-host.md), [0022](../decisions/0022-rebuilds.md), [0023](../decisions/0023-repository-configuration.md), [0024](../decisions/0024-setup-approval.md), [0025](../decisions/0025-configuration-schema.md), [0027](../decisions/0027-cli-commands.md), [0033](../decisions/0033-proxy-secrets.md)
+- **Decisions:** [0019](../decisions/0019-sessions-and-auto-stop.md), [0021](../decisions/0021-crannog-state-on-the-host.md), [0022](../decisions/0022-rebuilds.md), [0023](../decisions/0023-repository-configuration.md), [0024](../decisions/0024-setup-approval.md), [0025](../decisions/0025-configuration-schema.md), [0027](../decisions/0027-cli-commands.md), [0033](../decisions/0033-proxy-secrets.md), [0036](../decisions/0036-network-subnets.md)
 
 ## Summary
 
@@ -25,7 +25,9 @@ crannog apply [branch] [--yes]
   crannog's copy. Unchanged: prints that the crannog is up to date.
 - A missing container, network or state volume is listed and recreated
   with a rebuild, also when the setup is unchanged; the work volume stays
-  as it is. A missing work volume is an error that points to
+  as it is. A recreated network gets a subnet from the network pool of the
+  [global configuration](global-configuration.md)
+  ([ADR 0036](../decisions/0036-network-subnets.md)). A missing work volume is an error that points to
   `crannog destroy`
   ([ADR 0021](../decisions/0021-crannog-state-on-the-host.md)).
 - Reads the host variables of `config.yml`: an unset one is an error,

@@ -17,7 +17,13 @@ the one the user is looking at.
 
 - **Per repository, in the repository:** each
   [repository](../glossary.md#repository) has a `.crannog/` directory, its
-  [setup](../glossary.md#setup). There is no global configuration.
+  [setup](../glossary.md#setup). Settings of the user's Mac that apply to
+  all repositories, such as the network pool
+  ([ADR 0036](0036-network-subnets.md)), are in the
+  [global configuration](../glossary.md#global-configuration),
+  `~/.crannog/config.yml` ([format](../features/global-configuration.md)).
+  It is optional, not versioned and needs no approval: it is the user's
+  own and does not come with a repository.
 
   ```
   .crannog/
@@ -53,8 +59,12 @@ the one the user is looking at.
 
 - **Compose file:** not available with Apple Containers
   ([ADR 0008](0008-apple-containers-runtime.md)).
-- **Global configuration in `~/.crannog/`:** not needed; per-repository
-  configuration covers it and stays versioned.
+- **Everything in the repository, without a global configuration:**
+  settings of the Mac would travel with the repository to other Macs and
+  differ between repositories on one Mac.
+- **Settings of the Mac in environment variables:** invisible, and must
+  be set where every crannog command, including one started from an app,
+  sees them.
 - **TOML:** the user prefers YAML.
 - **Wrapping iron-proxy's configuration in `config.yml`:** loses features and
   costs work on every iron-proxy update.

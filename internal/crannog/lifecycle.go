@@ -45,8 +45,9 @@ const (
 
 // commandTimeout bounds every command crannog runs itself in a crannog or
 // against the runtime: the readiness probes, the scripts before a session,
-// the destroy check, the proxy reload and container list (ADR 0020). Image
-// builds, pulls, the repository transfer and sessions are not bounded.
+// the destroy check, the proxy reload, container list and the network
+// commands (ADR 0020, ADR 0036). Image builds, pulls, the repository
+// transfer and sessions are not bounded.
 const commandTimeout = 60 * time.Second
 
 // bounded runs f with a context that ends after commandTimeout. It is the
@@ -94,6 +95,12 @@ func (m *Manager) create(t *target, hash string) (err error) {
 	if err != nil {
 		return err
 	}
+	// Read before the build, so a broken global configuration does not
+	// wait for it.
+	pool, err := m.networkPool()
+	if err != nil {
+		return err
+	}
 	if err := t.dir.mkdirs(proxyDir, caDir, sessionsDir); err != nil {
 		return err
 	}
@@ -112,7 +119,7 @@ func (m *Manager) create(t *target, hash string) (err error) {
 	}
 
 	if err := m.UI.Step("Creating the crannog", "Created the crannog", func(context.Context) error {
-		if err := m.Runtime.CreateNetwork(t.names.Network); err != nil {
+		if err := m.createNetwork(t.names.Network, pool); err != nil {
 			return err
 		}
 		for _, v := range []string{t.names.WorkVolume, t.names.StateVolume} {
@@ -455,7 +462,11 @@ func (m *Manager) replaceContainers(t *target, hash string, approved setup.Setup
 		}
 	}
 	if !o.network {
-		if err := m.Runtime.CreateNetwork(t.names.Network); err != nil {
+		pool, err := m.networkPool()
+		if err != nil {
+			return err
+		}
+		if err := m.createNetwork(t.names.Network, pool); err != nil {
 			return err
 		}
 	}
@@ -631,7 +642,7 @@ func (m *Manager) objects(t *target) (objects, error) {
 	}
 	return objects{
 		status:  st,
-		network: slices.Contains(networks, t.names.Network),
+		network: hasNetwork(networks, t.names.Network),
 		work:    slices.Contains(volumes, t.names.WorkVolume),
 		state:   slices.Contains(volumes, t.names.StateVolume),
 	}, nil
@@ -702,7 +713,7 @@ func (m *Manager) remove(t *target) error {
 		errs = append(errs, m.Runtime.Delete(containers...))
 	}
 	if o.network {
-		errs = append(errs, m.Runtime.DeleteNetwork(t.names.Network))
+		errs = append(errs, m.deleteNetwork(t.names.Network))
 	}
 	if o.work {
 		errs = append(errs, m.Runtime.DeleteVolume(t.names.WorkVolume))

@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/netip"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -49,6 +50,14 @@ func (c Container) IPv4On(network string) string {
 		}
 	}
 	return ""
+}
+
+// Network is a network as reported by network list.
+type Network struct {
+	Name string
+	// IPv4Subnet is the network's subnet; zero if the runtime reports
+	// none.
+	IPv4Subnet netip.Prefix
 }
 
 // Mount is a bind mount or a named volume.
@@ -147,12 +156,15 @@ type Runtime interface {
 	ImageExists(name string) (bool, error)
 	Build(tag, contextDir string) error
 	Pull(ref string) error
-	// Networks returns the names of all networks.
-	Networks(ctx context.Context) ([]string, error)
+	// Networks returns all networks.
+	Networks(ctx context.Context) ([]Network, error)
 	// Volumes returns the names of all volumes.
 	Volumes(ctx context.Context) ([]string, error)
-	CreateNetwork(name string) error
-	DeleteNetwork(name string) error
+	// CreateNetwork creates an internal network, which reaches the host
+	// but not the outside, with the given IPv4 subnet. The runtime
+	// refuses a subnet that overlaps another network's.
+	CreateNetwork(ctx context.Context, name string, subnet netip.Prefix) error
+	DeleteNetwork(ctx context.Context, name string) error
 	CreateVolume(name string) error
 	DeleteVolume(name string) error
 	// Create creates a container without starting it.
@@ -397,9 +409,40 @@ func (c CLI) Pull(ref string) error {
 	return c.runVisible("image", "pull", ref)
 }
 
-func (c CLI) Networks(ctx context.Context) ([]string, error) {
-	out, err := c.runContext(ctx, "network", "list", "--quiet")
-	return strings.Fields(string(out)), err
+func (c CLI) Networks(ctx context.Context) ([]Network, error) {
+	out, err := c.runContext(ctx, "network", "list", "--format", "json")
+	if err != nil {
+		return nil, err
+	}
+	return parseNetworks(out)
+}
+
+// networkEntry is the part of network list --format json crannog reads.
+type networkEntry struct {
+	ID     string `json:"id"`
+	Status struct {
+		IPv4Subnet string `json:"ipv4Subnet"`
+	} `json:"status"`
+}
+
+func parseNetworks(data []byte) ([]Network, error) {
+	var entries []networkEntry
+	if err := json.Unmarshal(data, &entries); err != nil {
+		return nil, fmt.Errorf("cannot parse the output of container network list: %w", err)
+	}
+	networks := make([]Network, 0, len(entries))
+	for _, e := range entries {
+		n := Network{Name: e.ID}
+		if e.Status.IPv4Subnet != "" {
+			subnet, err := netip.ParsePrefix(e.Status.IPv4Subnet)
+			if err != nil {
+				return nil, fmt.Errorf("cannot parse the subnet of network %s: %w", e.ID, err)
+			}
+			n.IPv4Subnet = subnet
+		}
+		networks = append(networks, n)
+	}
+	return networks, nil
 }
 
 func (c CLI) Volumes(ctx context.Context) ([]string, error) {
@@ -407,13 +450,13 @@ func (c CLI) Volumes(ctx context.Context) ([]string, error) {
 	return strings.Fields(string(out)), err
 }
 
-func (c CLI) CreateNetwork(name string) error {
-	_, err := c.run("network", "create", "--internal", name)
+func (c CLI) CreateNetwork(ctx context.Context, name string, subnet netip.Prefix) error {
+	_, err := c.runContext(ctx, "network", "create", "--internal", "--subnet", subnet.String(), name)
 	return err
 }
 
-func (c CLI) DeleteNetwork(name string) error {
-	_, err := c.run("network", "delete", name)
+func (c CLI) DeleteNetwork(ctx context.Context, name string) error {
+	_, err := c.runContext(ctx, "network", "delete", name)
 	return err
 }
 

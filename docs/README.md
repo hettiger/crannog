@@ -38,7 +38,10 @@ Each repository configures its crannogs in `.crannog/` (image, environment,
 mounts, proxy) ([ADR 0023](decisions/0023-repository-configuration.md)),
 and crannog only uses a version the user has approved
 ([ADR 0024](decisions/0024-setup-approval.md)); without one, a preset is
-used ([ADR 0026](decisions/0026-presets.md)). Crannogs keep the
+used ([ADR 0026](decisions/0026-presets.md)). Settings of the Mac, such as
+the range the crannogs' networks get their subnets from
+([ADR 0036](decisions/0036-network-subnets.md)), are in
+`~/.crannog/config.yml`. Crannogs keep the
 repository on a `/work` volume and agent state on a `/state` volume
 ([ADR 0018](decisions/0018-volumes-and-repository-path.md)). A repository has
 one crannog per start branch

@@ -116,6 +116,15 @@ its command ends, or with `crannog stop`, a rebuild or `destroy`.
 The causeway through which code enters a crannog and the agent's results
 (commits, branches) leave it. Every crannog has one.
 
+## Global configuration
+
+`~/.crannog/config.yml`: settings of the user's Mac that apply to all
+repositories, such as the network pool. Unlike a setup, it is not versioned
+and needs no approval.
+
+- **Not to be confused with:** setup, a repository's `.crannog/`
+- **In code:** package `globalconfig`, `home.GlobalConfig`
+
 ## Managed instructions block
 
 The block between `<!-- crannog:begin -->` and `<!-- crannog:end -->` in each

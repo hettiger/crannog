@@ -204,6 +204,8 @@ REMOTE="$(remotes)"
 NAME="crannog-${ID:0:8}-${REMOTE#crannog-}"
 info "remote while running: ${REMOTE:-none}"
 check "remote crannog-<slug> exists while a session runs" ok [ -n "$REMOTE" ]
+# A /29 from the network pool, not one of vmnet's 10 subnets (ADR 0036).
+check "the network has a /29 subnet" ok has "^$NAME-net .*/29\$" container network list
 check "crannog list: running, 1 session" ok [ "$(status_of main)" = "running 1" ]
 check "second session without a terminal: warning, no question" ok has 'already running' cn checkout -- true
 check "agent commits on main and on a new branch in a worktree" ok in_main \

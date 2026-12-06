@@ -9,6 +9,7 @@ One file per feature (`short-name.md`), listed here.
 | [CLI](cli.md)                                 | Implemented | –                                                  | Help, `--version`, messages, errors, hidden `completion` and `man` |
 | [default preset](default-preset.md)           | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | The bundled `.crannog/` for any repository      |
 | [destroy](destroy.md)                         | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | Destroy a crannog after a confirmation          |
+| [global configuration](global-configuration.md) | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | `~/.crannog/config.yml`: settings of the Mac, e.g. the network pool |
 | [git-remote-crannog](git-remote-crannog.md)   | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | git remote helper of the git causeway           |
 | [install](install.md)                         | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | `install.sh`: install or update crannog         |
 | [list](list.md)                               | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | List the repository's crannogs                  |

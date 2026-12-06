@@ -25,6 +25,7 @@ current state ([ADR 0004](0004-knowledge-base.md)). New ADRs use
 | [0009](0009-iron-proxy-proxy-causeway.md) iron-proxy | iron-proxy as proxy causeway: allowlist, TLS interception with a host-generated CA, credential injection, management API key, resources |
 | [0033](0033-proxy-secrets.md) Proxy secrets | Secrets globally, per repository or per crannog, the most specific wins; only through `crannog secret`; crannog's own keychain unlocked with a password in the login keychain; plaintext only in a tmpfs in the proxy; the default preset injects Claude Code's subscription token |
 | [0010](0010-proxy-address.md) Proxy address | `crannog-proxy` in `/etc/hosts`, written before every session |
+| [0036](0036-network-subnets.md) Network subnets | crannog picks a `/29` per crannog's network from the network pool (`10.231.0.0/16` by default) instead of vmnet's 10 subnets; network commands bounded by 60 seconds |
 | [0011](0011-agent-home.md) Agent home | Agent logins and settings shared via `~/.crannog/agents`, relocated with the agents' variables; per-crannog exceptions in `/state`; the `agent` user |
 | [0012](0012-shared-package-caches.md) Package caches | Package manager caches shared via `~/.crannog/cache` |
 | [0035](0035-shared-directory.md) Shared directory | A directory per repository for its crannogs to share files, created by crannog and never touched again; the default preset mounts it at `/shared` |
@@ -61,7 +62,7 @@ current state ([ADR 0004](0004-knowledge-base.md)). New ADRs use
 
 | ADR | Decides |
 | --- | ------- |
-| [0023](0023-repository-configuration.md) Repository configuration | `.crannog/` per repository, native `iron-proxy.yaml`, build context, which source is read |
+| [0023](0023-repository-configuration.md) Repository configuration | `.crannog/` per repository, native `iron-proxy.yaml`, build context, which source is read; settings of the Mac in the global configuration `~/.crannog/config.yml` |
 | [0024](0024-setup-approval.md) Setup approval | Diff and approval before a setup is used; approved once, approved always; never skipped by `--yes` |
 | [0025](0025-configuration-schema.md) Configuration schema | `config.yml` keys, `CRANNOG_*` variables, interpolation, setup hash, image name |
 | [0026](0026-presets.md) Presets | Bundled and user presets, `default` as fallback, no approval for presets |
