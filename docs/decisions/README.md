@@ -14,7 +14,7 @@ current state ([ADR 0004](0004-knowledge-base.md)). New ADRs use
 | [0003](0003-english-only.md) English-only | Everything in the repository is English |
 | [0004](0004-knowledge-base.md) Knowledge base | `docs/` as knowledge base; what ADRs hold; revised in place until the first release |
 | [0005](0005-domain-language.md) Domain language | Crannog and causeway as the only metaphors |
-| [0006](0006-repository-layout.md) Repository layout | One directory per binary, Cobra commands in `crannog/cmd/`, one module, version injection, `install.sh`, `e2e/` |
+| [0006](0006-repository-layout.md) Repository layout | One directory per binary, Cobra commands in `crannog/cmd/`, one file per command and subcommand, one module, version injection, `install.sh`, `e2e/` |
 | [0007](0007-go-dependencies.md) Go dependencies | Direct dependencies and what uses the standard library |
 
 ## Sandbox

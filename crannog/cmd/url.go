@@ -24,55 +24,19 @@ SSH config. It never starts a crannog.`,
 	Example: `  curl -s "$(crannog url https)/health"
   crannog url postgres -c
   crannog url zed feature/x`,
-}
-
-// urlSchemes is the help of crannog url's subcommands, one per scheme.
-var urlSchemes = map[crannog.Scheme]schemeHelp{
-	crannog.HTTPS: {
-		short: "Print https://<address> of the crannog",
-		long: `Prints https://<address> of the running crannog of a branch, by default the
-checked-out one: the crannog's address on its network, which the Mac
-reaches. --port (-p) adds a port, --copy (-c) also copies the URL to the
-clipboard. Nothing has to answer there.`,
-		example: `  curl -s "$(crannog url https)/health"
-  crannog url https -c -p 8443`,
-	},
-	crannog.HTTP: {
-		short: "Print http://<address> of the crannog",
-		long: `Prints http://<address> of the running crannog of a branch, by default the
-checked-out one: the crannog's address on its network, which the Mac
-reaches. --port (-p) adds a port, --copy (-c) also copies the URL to the
-clipboard. Nothing has to answer there.`,
-		example: `  curl -s "$(crannog url http -p 8080)/health"`,
-	},
-	crannog.Zed: {
-		short: "Print Zed's URL of the repository in the crannog",
-		long: `Prints zed://ssh/<host><path>, the URL that opens the repository in the
-crannog of a branch, by default the checked-out one, in Zed. --copy (-c)
-also copies it to the clipboard. The crannog need not run, and crannog
-does not check that ssh reaches it.`,
-		example: `  crannog url zed -c`,
-	},
-	crannog.MySQL: {
-		short: "Print mysql://root@<address>:3306 of the crannog",
-		long: `Prints mysql://root@<address>:3306 of the running crannog of a branch, by
-default the checked-out one. --port (-p) changes the port, --copy (-c)
-also copies the URL to the clipboard. Nothing has to answer there.`,
-		example: `  crannog url mysql -c`,
-	},
-	crannog.Postgres: {
-		short: "Print postgres://postgres@<address>:5432 of the crannog",
-		long: `Prints postgres://postgres@<address>:5432 of the running crannog of a
-branch, by default the checked-out one. --port (-p) changes the port,
---copy (-c) also copies the URL to the clipboard. Nothing has to answer
-there.`,
-		example: `  psql "$(crannog url postgres)/app"
-  crannog url postgres -c`,
-	},
+	Args:              noScheme,
+	ValidArgsFunction: cobra.NoFileCompletions,
+	RunE:              showHelp,
 }
 
 func init() {
-	addSchemeCommands(urlCmd, urlSchemes, func(cmd *cobra.Command, s crannog.Scheme, branch string, port uint16) error {
+	rootCmd.AddCommand(urlCmd)
+}
+
+// newURLCommand returns the subcommand of crannog url for scheme s, with
+// --copy.
+func newURLCommand(s crannog.Scheme, help schemeHelp) *cobra.Command {
+	c := newSchemeCommand(s, help, func(cmd *cobra.Command, s crannog.Scheme, branch string, port uint16) error {
 		m, err := crannog.New(newUI(false))
 		if err != nil {
 			return err
@@ -90,8 +54,6 @@ func init() {
 		}
 		return pbcopy.Copy(u)
 	})
-	for _, c := range urlCmd.Commands() {
-		c.Flags().BoolP("copy", "c", false, "also copy the URL to the clipboard")
-	}
-	rootCmd.AddCommand(urlCmd)
+	c.Flags().BoolP("copy", "c", false, "also copy the URL to the clipboard")
+	return c
 }

@@ -25,7 +25,8 @@ Containers, which unit tests do not.
   e2e/                  # end-to-end smoke test
   ```
 
-- **Commands** are registered in `init()` of their file in `crannog/cmd/`.
+- **Commands** are registered in `init()` of their file in `crannog/cmd/`;
+  a subcommand's file is `<parent>_<subcommand>.go`, e.g. `open_zed.go`.
 - **Version:** injected into `crannog/cmd` at build time with `-ldflags`,
   defaulting to `dev`. The helper has no version.
 - **Installing:** `install.sh` in the module's root, run with
