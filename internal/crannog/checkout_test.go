@@ -184,7 +184,9 @@ func TestCheckoutUsesTheCurrentHostValues(t *testing.T) {
 		}
 		f.rt.calls = nil
 		delete(f.rt.files, "/home/agent/.crannog/agents/claude/CLAUDE.md")
-		require.NoError(t, f.m.ensureRunning(tg, src), v)
+		built, err := f.m.ensureRunning(tg, src)
+		require.NoError(t, err, v)
+		assert.False(t, built, v)
 		command, err := f.m.sessionCommand(tg, nil, false)
 		require.NoError(t, err, v)
 		assert.NotEmpty(t, command)
@@ -352,7 +354,7 @@ func TestCheckoutRemovesAnInterruptedBuild(t *testing.T) {
 	require.NoError(t, f.m.CrannogHome.Root.Remove(filepath.Join(tg.dir.path, hashFile)))
 	list, err := f.m.List()
 	require.NoError(t, err)
-	assert.Equal(t, []Info{{Branch: "main", Status: StatusIncomplete, SSHHost: tg.names.Container}}, list)
+	assert.Equal(t, []Info{{Branch: "main", Status: StatusIncomplete}}, list)
 
 	f.rt.calls = nil
 	_, err = f.m.Checkout("", []string{"true"})

@@ -46,8 +46,8 @@ user's keys or ssh-agent to a crannog ([ADR 0015](0015-git-causeway.md)).
   `~/.ssh` cannot be created in Seatbelt
   ([ADR 0030](0030-seatbelt.md)).
 - **Host name:** the crannog's runtime name, `crannog-<id8>-<slug>`
-  ([ADR 0017](0017-one-crannog-per-start-branch.md)). `crannog list`
-  shows it.
+  ([ADR 0017](0017-one-crannog-per-start-branch.md)). `crannog ssh --host`
+  prints it.
 - **Keys, all generated on the host:** one client key for all crannogs in
   `~/.crannog/ssh/`, and one host key per crannog in its host directory,
   generated once each. crannog writes the crannog's `known_hosts` from the

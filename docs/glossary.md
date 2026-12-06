@@ -153,6 +153,18 @@ runs a session.
 
 - **In code:** `readyMarker`
 
+## Refresh
+
+Updating a crannog with the current state of the user's repository: local
+branches as `origin/*`, the `origin/*` of deleted branches removed, the
+user's tags added or overwritten. The crannog's own branches and its tags
+of other names stay as they are.
+`crannog checkout` refreshes when no session runs, `crannog refresh` on
+request.
+
+- **Not to be confused with:** the initial transfer when a crannog is built
+- **In code:** `Refresh`, `RefreshCrannog`
+
 ## Repository
 
 The user's git repository on the host from which crannogs are built. All of

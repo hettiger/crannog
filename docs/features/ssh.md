@@ -26,7 +26,7 @@ Alternatively copy single Host blocks from
 `~/.ssh/config`, before any `Host *`.
 
 Then start the crannog and connect to the name `crannog ssh --host`
-prints (`crannog list` shows it under `SSH HOST`):
+prints:
 
 ```sh
 crannog checkout -d

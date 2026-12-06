@@ -2,8 +2,8 @@
 #
 # End-to-end smoke test of crannog on macOS 26 / Apple Silicon with Apple
 # Containers. Builds real crannogs from a temporary repository with the
-# default preset and checks checkout, sessions, the git causeway (with merge
-# and push), the proxy
+# default preset and checks checkout, sessions, the git causeway (with merge,
+# push and refresh), the proxy
 # causeway, the shared directory, detached sessions, stop, the SSH causeway,
 # apply (reload and rebuild), list, secrets, destroy and self-repair.
 #
@@ -78,7 +78,7 @@ repo_id() { printf '%s' "$(g rev-parse --path-format=absolute --git-common-dir)"
 remotes() { g remote | grep '^crannog-' || true; }
 
 # status_of <branch>: status and sessions from crannog list, whose rows
-# are "<branch> <symbol> <status> <sessions or –> <ssh host>".
+# are "<branch> <symbol> <status> <sessions or –>".
 status_of() { cn list 2>/dev/null | awk -v b="$1" '$1 == b { print $3, ($4 == "–" ? 0 : $4) }'; }
 has_sessions() { [ "$(status_of "$1" | awk '{ print $2 }')" -ge 1 ]; }
 is_stopped() { [ "$(status_of "$1")" = 'stopped 0' ]; }
@@ -199,6 +199,9 @@ check "checkout -- passes arguments unchanged" ok has "say hi|it's|\$HOME|" cn c
 say "3. Git causeway"
 start_bg main
 REMOTE="$(remotes)"
+# The crannog's runtime name: its container, its SSH host and the prefix
+# of its volumes and network.
+NAME="crannog-${ID:0:8}-${REMOTE#crannog-}"
 info "remote while running: ${REMOTE:-none}"
 check "remote crannog-<slug> exists while a session runs" ok [ -n "$REMOTE" ]
 check "crannog list: running, 1 session" ok [ "$(status_of main)" = "running 1" ]
@@ -235,7 +238,15 @@ check "the agent's commit is in the worktree" ok test -f "$REPO/up.txt"
 g config --unset branch.main.remote
 g config --unset branch.main.merge
 g remote remove smoke-up
+g branch smoke-refresh; g tag v2
+check "crannog refresh while a session runs" ok has 'Refreshed the crannog of main' cn refresh
+check "new branch as origin/*, user's main as origin/main, new tag" ok in_main \
+  "git rev-parse -q --verify refs/remotes/origin/smoke-refresh && git rev-parse -q --verify refs/tags/v2 &&
+   [ \"\$(git rev-parse refs/remotes/origin/main)\" = $(g rev-parse refs/heads/main) ]"
+g branch -q -D smoke-refresh
 stop_bg main
+check "checkout without sessions refreshes: deleted branch gone" ok in_main \
+  '! git rev-parse -q --verify refs/remotes/origin/smoke-refresh'
 check "crannog stopped after the last session" ok [ "$(status_of main)" = "stopped 0" ]
 check "remote removed when stopped" ok [ -z "$(remotes)" ]
 check "fetching a stopped crannog fails (helper never starts it)" fail g fetch -q "crannog::${REMOTE#crannog-}"
@@ -286,7 +297,7 @@ check "next crannog call stops the crannog without sessions" ok wait_until is_st
 # --- 6. SSH causeway ----------------------------------------------------------
 
 say "6. SSH causeway"
-SSH_HOST="$(cn list 2>/dev/null | awk '$1 == "main" { print $5 }')"
+SSH_HOST="$NAME"
 info "SSH host: $SSH_HOST"
 # The user's side: an include of crannog's config, and a Host * that would
 # forward the agent if the crannog's Host block did not forbid it.
@@ -446,7 +457,6 @@ say "10. Destroy"
 check "destroy without a terminal and without --yes fails" fail cn destroy main
 check "crannog still stopped" ok [ "$(status_of main)" = "stopped 0" ]
 check "destroy main" ok cn destroy --yes main
-NAME="crannog-${ID:0:8}-${REMOTE#crannog-}"
 check "containers deleted" fail has "^$NAME" container list --all --quiet
 check "volumes deleted" fail has "^$NAME" container volume list --quiet
 check "network deleted" fail has "^$NAME" container network list --quiet
