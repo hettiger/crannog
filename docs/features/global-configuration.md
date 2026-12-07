@@ -23,9 +23,10 @@ it. Without it, or with an empty one, the defaults shown above apply.
 ## Behavior
 
 - **`network.pool`:** an IPv4 range in CIDR notation without host bits,
-  within `10.0.0.0/8`, `172.16.0.0/12` or `192.168.0.0/16`, and at most a
-  `/29`. Each crannog's internal network gets the first `/29` of it that
-  overlaps no network of Apple Containers
+  within `10.0.0.0/8`, `172.16.0.0/12` or `192.168.0.0/16`, and at least
+  a `/29` (a prefix length of 29 or less). Each crannog's internal
+  network gets the first `/29` of it that overlaps no network of Apple
+  Containers
   ([ADR 0036](../decisions/0036-network-subnets.md)). Change it if the
   default collides with a network of the Mac, e.g. one a VPN routes. A
   new pool applies to networks created afterwards; existing crannogs keep

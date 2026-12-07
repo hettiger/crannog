@@ -51,8 +51,8 @@ func Parse(data []byte) (*Config, error) {
 	if f.Network.Pool != "" {
 		pool, err := netip.ParsePrefix(f.Network.Pool)
 		if err != nil || !subnet.ValidPool(pool) {
-			return nil, fmt.Errorf("network.pool: %q is not a private IPv4 range in CIDR notation without host bits, at most /%d (e.g. %s)",
-				f.Network.Pool, subnet.Bits, DefaultPool)
+			return nil, fmt.Errorf("network.pool: %q is not a private IPv4 range in CIDR notation without host bits, of at least a /%d (a prefix length of %d or less, e.g. %s)",
+				f.Network.Pool, subnet.Bits, subnet.Bits, DefaultPool)
 		}
 		c.NetworkPool = pool
 	}

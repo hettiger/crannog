@@ -38,7 +38,7 @@ func TestParseRejects(t *testing.T) {
 		{"unknown nested key", "network:\n  size: 29\n", "field size not found"},
 		{"not a prefix", "network:\n  pool: 10.231.0.0\n", `network.pool: "10.231.0.0" is not`},
 		{"public", "network:\n  pool: 8.8.0.0/16\n", `network.pool: "8.8.0.0/16" is not`},
-		{"too small", "network:\n  pool: 10.231.0.0/30\n", "at most /29"},
+		{"too small", "network:\n  pool: 10.231.0.0/30\n", "of at least a /29 (a prefix length of 29 or less"},
 		{"host bits", "network:\n  pool: 10.231.0.1/16\n", "without host bits"},
 		{"not YAML", "network: [\n", "yaml"},
 	}
