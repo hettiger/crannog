@@ -4,11 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io/fs"
 	"net/netip"
 	"slices"
 
-	"github.com/hettiger/crannog/internal/globalconfig"
 	"github.com/hettiger/crannog/internal/home"
 	"github.com/hettiger/crannog/internal/runtime"
 	"github.com/hettiger/crannog/internal/subnet"
@@ -17,32 +15,6 @@ import (
 // maxNetworkAttempts bounds how often createNetwork picks another subnet
 // because another network took the one it picked in the meantime.
 const maxNetworkAttempts = 5
-
-// globalConfig reads the global configuration. Opening the crannog home
-// created it; if it was deleted since, the defaults apply. It must be a
-// regular file, never a symlink (ADR 0013).
-func (m *Manager) globalConfig() (*globalconfig.Config, error) {
-	file := m.CrannogHome.Abs(home.GlobalConfig)
-	info, err := m.CrannogHome.Root.Lstat(home.GlobalConfig)
-	if errors.Is(err, fs.ErrNotExist) {
-		return globalconfig.Default(), nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	if !info.Mode().IsRegular() {
-		return nil, fmt.Errorf("%s is not a regular file", file)
-	}
-	data, err := m.CrannogHome.Root.ReadFile(home.GlobalConfig)
-	if err != nil {
-		return nil, err
-	}
-	c, err := globalconfig.Parse(data)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", file, err)
-	}
-	return c, nil
-}
 
 // networkPool returns the network pool of the global configuration.
 func (m *Manager) networkPool() (netip.Prefix, error) {

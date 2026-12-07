@@ -11,9 +11,8 @@ repositories. For now, the network pool.
 
 ## Usage
 
-crannog creates the file when a command opens `~/.crannog` and the file is
-missing, e.g. on the first `crannog checkout`, with the defaults written
-out:
+crannog creates the file when it first needs it and the file is missing,
+with the defaults written out:
 
 ```yaml
 # crannog's global configuration: settings of this Mac for all
@@ -27,7 +26,7 @@ network:
 
 Edit it as needed. crannog never changes an existing file. A key left out
 takes its default, so does every key of an empty file. A deleted file is
-created again by the next command that opens `~/.crannog`.
+created again the next time crannog needs it.
 
 ## Behavior
 
@@ -40,9 +39,10 @@ created again by the next command that opens `~/.crannog`.
   default collides with a network of the Mac, e.g. one a VPN routes. A
   new pool applies to networks created afterwards; existing crannogs keep
   their subnets.
-- **Read when needed:** when crannog creates a network, i.e. on building a
-  crannog and on recreating a missing network, in both cases before the
-  image is built. Other commands do not read it.
+- **Created and read when needed:** when crannog creates a network, i.e.
+  on building a crannog, e.g. on the first `crannog checkout`, and on
+  recreating a missing network, in both cases before the image is built.
+  Other commands neither create nor read it.
 - **Creation:** atomic, so a command reading at the same time sees no
   partial file, and when two commands create it at once, one of them
   wins. Something else at its path, e.g. a symlink, is left alone.

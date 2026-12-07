@@ -170,7 +170,8 @@ changes an agent committed, it shows the diff and asks before using it.
 
 Settings of your Mac that apply to all repositories are in the
 [global configuration](docs/features/global-configuration.md),
-`~/.crannog/config.yml`, which crannog creates with the defaults. For now,
+`~/.crannog/config.yml`, which crannog creates with the defaults when it
+builds the first crannog. For now,
 that is the range the crannogs' networks get their subnets from,
 `10.231.0.0/16` by default; change it if it collides with a network of
 your Mac, e.g. one of a VPN.

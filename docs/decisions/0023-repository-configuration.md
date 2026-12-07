@@ -22,8 +22,9 @@ the one the user is looking at.
   ([ADR 0036](0036-network-subnets.md)), are in the
   [global configuration](../glossary.md#global-configuration),
   `~/.crannog/config.yml` ([format](../features/global-configuration.md)).
-  crannog creates it when it opens `~/.crannog` and the file is missing,
-  and never changes an existing one; a key left out takes its default.
+  Like the other files in `~/.crannog`, crannog creates it when it first
+  needs it, and never changes an existing one; a key left out takes its
+  default.
   It is not versioned and needs no approval: it is the user's own and
   does not come with a repository.
 

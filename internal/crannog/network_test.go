@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/hettiger/crannog/internal/globalconfig"
 	"github.com/hettiger/crannog/internal/home"
 	"github.com/hettiger/crannog/internal/testfs"
 )
@@ -21,26 +22,43 @@ func (f *fixture) writeGlobalConfig(content string) {
 	testfs.WriteFile(f.t, f.m.CrannogHome.Root, home.GlobalConfig, content, 0o644)
 }
 
-func TestNetworkPool(t *testing.T) {
+func (f *fixture) readGlobalConfig() string {
+	data, err := f.m.CrannogHome.Root.ReadFile(home.GlobalConfig)
+	require.NoError(f.t, err)
+	return string(data)
+}
+
+// crannog creates the global configuration when it first needs it, and
+// never changes an existing one.
+func TestGlobalConfigIsCreatedWhenNeeded(t *testing.T) {
 	f := newFixture(t)
+	_, err := f.m.List()
+	require.NoError(t, err)
+	assert.False(t, testfs.Exists(t, f.m.CrannogHome.Root, home.GlobalConfig), "not needed, not created")
+
 	pool, err := f.m.networkPool()
 	require.NoError(t, err)
-	assert.Equal(t, "10.231.0.0/16", pool.String(), "the global configuration crannog created")
-
-	f.writeGlobalConfig("network: {}\n")
-	pool, err = f.m.networkPool()
-	require.NoError(t, err)
-	assert.Equal(t, "10.231.0.0/16", pool.String(), "a key left out takes its default")
-
-	require.NoError(t, f.m.CrannogHome.Root.Remove(home.GlobalConfig))
-	pool, err = f.m.networkPool()
-	require.NoError(t, err)
-	assert.Equal(t, "10.231.0.0/16", pool.String(), "deleted while crannog runs")
+	assert.Equal(t, "10.231.0.0/16", pool.String())
+	assert.Equal(t, string(globalconfig.Template()), f.readGlobalConfig(), "created with the defaults")
 
 	f.writeGlobalConfig("network:\n  pool: 192.168.200.0/24\n")
 	pool, err = f.m.networkPool()
 	require.NoError(t, err)
 	assert.Equal(t, "192.168.200.0/24", pool.String())
+	assert.Equal(t, "network:\n  pool: 192.168.200.0/24\n", f.readGlobalConfig(), "an edited file stays")
+
+	require.NoError(t, f.m.CrannogHome.Root.Remove(home.GlobalConfig))
+	_, err = f.m.networkPool()
+	require.NoError(t, err)
+	assert.Equal(t, string(globalconfig.Template()), f.readGlobalConfig(), "a deleted file is created again")
+}
+
+func TestNetworkPool(t *testing.T) {
+	f := newFixture(t)
+	f.writeGlobalConfig("network: {}\n")
+	pool, err := f.m.networkPool()
+	require.NoError(t, err)
+	assert.Equal(t, "10.231.0.0/16", pool.String(), "a key left out takes its default")
 
 	f.writeGlobalConfig("network:\n  pool: 8.8.0.0/16\n")
 	_, err = f.m.networkPool()
@@ -48,14 +66,16 @@ func TestNetworkPool(t *testing.T) {
 }
 
 // The global configuration is crannog's state: a symlink is not followed
-// (ADR 0013).
+// (ADR 0013), and not replaced.
 func TestNetworkPoolRefusesASymlink(t *testing.T) {
 	f := newFixture(t)
 	testfs.WriteFile(t, f.m.CrannogHome.Root, "elsewhere.yml", "network:\n  pool: 192.168.200.0/24\n", 0o644)
-	require.NoError(t, f.m.CrannogHome.Root.Remove(home.GlobalConfig))
 	require.NoError(t, f.m.CrannogHome.Root.Symlink("elsewhere.yml", home.GlobalConfig))
 	_, err := f.m.networkPool()
 	assert.ErrorContains(t, err, "is not a regular file")
+	target, err := f.m.CrannogHome.Root.Readlink(home.GlobalConfig)
+	require.NoError(t, err)
+	assert.Equal(t, "elsewhere.yml", target)
 }
 
 func TestCreateNetworkSkipsUsedSubnets(t *testing.T) {
