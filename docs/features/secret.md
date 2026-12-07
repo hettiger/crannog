@@ -6,21 +6,21 @@
 
 ## Summary
 
-Sets, forgets and lists the secrets the proxy adds to requests: globally,
+Sets, unsets and lists the secrets the proxy adds to requests: globally,
 for a repository or for a crannog. A crannog uses the most specific one.
 
 ## Usage
 
 ```sh
 crannog secret set <name> [-g | -r | -c [branch]]
-crannog secret forget <name> [-a [branch] | -g | -r | -c [branch]]
+crannog secret unset <name> [-a [branch] | -g | -r | -c [branch]]
 crannog secret list [-c [branch]]
 crannog secret list <name>
 ```
 
 `-g` (`--global`) is the global level, `-r` (`--repository`) the current
 repository, `-c` (`--crannog`) the crannog of `branch`, by default the
-checked-out one. `set` defaults to `-g`, `forget` to `-a` (`--all`), also
+checked-out one. `set` defaults to `-g`, `unset` to `-a` (`--all`), also
 with a branch: globally, the current repository and the crannog of
 `branch`. `-g` works outside a repository. Names complete, and after `-c` or `-a` branches;
 completing names unlocks crannog's keychain.
@@ -94,14 +94,14 @@ and 4 are for a setup of your own.
    this level for the name and lists them. A proxy that cannot be updated is an error after the
    others; the secret stays set, `crannog apply` repairs it.
 
-### forget
+### unset
 
 Deletes the name from the levels given, and says from which:
-`✓ github-token is forgotten for ~/code/acme/shop`. If a less specific
+`✓ github-token is unset for ~/code/acme/shop`. If a less specific
 level takes over, it says so: `The crannogs of ~/code/acme/shop now use
 the global github-token`. Then it updates the running proxies like `set`. A
 name set on none of the levels is an error. A level that cannot be
-deleted is an error after the others are forgotten and their proxies
+deleted is an error after the others are unset and their proxies
 updated. Outside a repository, a branch is an error. Other repositories and
 crannogs keep theirs. Unlike `set`, `-c` needs no existing crannog, so the
 secrets of a destroyed one can still be removed, e.g. after `destroy`
@@ -131,7 +131,7 @@ The proxy has a tmpfs at `/run/secrets`. crannog fills it
 through `container exec`: each secret on stdin, as a file readable by the
 proxy's user only, then removes the files of other names and reloads the
 proxy. It does so when the proxy starts (before the crannog), when `set`
-or `forget` change what a running proxy uses, and on
+or `unset` change what a running proxy uses, and on
 [apply](apply.md) if the proxy runs. It writes only into a tmpfs: a proxy
 without one, from a crannog created before secrets, is an error once a
 secret applies to it; such a crannog is destroyed and checked out again.

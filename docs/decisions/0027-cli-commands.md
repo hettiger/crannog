@@ -39,7 +39,7 @@ the state, it does without a command.
   | `crannog preset inspect [name]` | Prints the path of a user preset |
   | `crannog preset remove [name]` | Removes a user preset |
   | `crannog secret set <name> [-g \| -r \| -c [branch]]` | Sets a secret the proxy adds to requests ([ADR 0033](0033-proxy-secrets.md)) |
-  | `crannog secret forget <name> [-a [branch] \| -g \| -r \| -c [branch]]` | Forgets a secret |
+  | `crannog secret unset <name> [-a [branch] \| -g \| -r \| -c [branch]]` | Unsets a secret |
   | `crannog secret list [name \| -c [branch]]` | Lists the secrets that apply here, or where one is set |
 
 - **`[branch]`** defaults to the checked-out branch and must be a local
@@ -151,7 +151,7 @@ the state, it does without a command.
   ([ADR 0033](0033-proxy-secrets.md)): it never repairs,
   never prompts and never queries the runtime; an error offers nothing.
   `open` and `url` complete to the schemes. After the first argument,
-  except the branch of `secret set` and `secret forget`, and after `--`
+  except the branch of `secret set` and `secret unset`, and after `--`
   it offers nothing, not even files;
   commands without arguments offer nothing either. The exception is
   fang's hidden `man` command, which crannog cannot configure: it offers
@@ -241,6 +241,8 @@ the state, it does without a command.
 - **Commands for domains or opening the proxy:** `iron-proxy.yaml` can do
   more than a domain list, and changing it from a command would mean editing
   iron-proxy's format.
+- **`forget` for removing a secret:** reads as if crannog only lost track
+  of it; `unset` is the counterpart of `set`, as in shells.
 - **Entering the crannog with its old setup after declining an approval:**
   hides that the setup on the host differs from the crannog's.
 

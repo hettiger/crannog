@@ -241,9 +241,9 @@ func (m *Manager) refreshSecrets(t *target) error {
 	return nil
 }
 
-// forgetCrannogSecrets deletes the secrets of a crannog's own level, for
+// deleteCrannogSecrets deletes the secrets of a crannog's own level, for
 // crannog destroy. The caller holds the crannog's lock.
-func (m *Manager) forgetCrannogSecrets(t *target) error {
+func (m *Manager) deleteCrannogSecrets(t *target) error {
 	ok, err := m.openKeychain(false)
 	if err != nil || !ok {
 		return err
@@ -421,12 +421,12 @@ func (m *Manager) printOverrides(name string, level secret.Level, items []secret
 	m.UI.Items(lines...)
 }
 
-// ForgetSecret deletes the secret name from the levels of kinds (crannog
-// secret forget); for a crannog, branchArg names its start branch. Without
-// kinds it forgets it everywhere here: globally, in the current
+// UnsetSecret deletes the secret name from the levels of kinds (crannog
+// secret unset); for a crannog, branchArg names its start branch. Without
+// kinds it unsets it everywhere here: globally, in the current
 // repository and in the crannog of the branch. The running proxies that
 // used one of the levels for the name are updated.
-func (m *Manager) ForgetSecret(name string, kinds []secret.Kind, branchArg string) error {
+func (m *Manager) UnsetSecret(name string, kinds []secret.Kind, branchArg string) error {
 	if err := secret.CheckName(name); err != nil {
 		return err
 	}
@@ -479,7 +479,7 @@ func (m *Manager) ForgetSecret(name string, kinds []secret.Kind, branchArg strin
 			notWhere = append(notWhere, sc.where)
 			continue
 		}
-		// The levels forgotten before a failure still reach the proxies.
+		// The levels unset before a failure still reach the proxies.
 		if err := m.Keychain.Delete(sc.level.Service(), name); err != nil {
 			errs = append(errs, err)
 			continue
@@ -493,7 +493,7 @@ func (m *Manager) ForgetSecret(name string, kinds []secret.Kind, branchArg strin
 		}
 		return fmt.Errorf("%s is not set %s", name, joinList(notWhere, "or"))
 	}
-	m.UI.Done("%s is forgotten %s", ui.Bold(name), joinList(where, "and"))
+	m.UI.Done("%s is unset %s", ui.Bold(name), joinList(where, "and"))
 	after, err := m.secretItems()
 	if err != nil {
 		return errors.Join(append(errs, err)...)
@@ -503,7 +503,7 @@ func (m *Manager) ForgetSecret(name string, kinds []secret.Kind, branchArg strin
 }
 
 // printFallback says which level replaces the most specific level
-// forgotten.
+// unset.
 func (m *Manager) printFallback(name string, removed []secret.Level, items []secret.Item) {
 	narrowest := removed[0]
 	for _, l := range removed {

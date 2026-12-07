@@ -19,7 +19,7 @@ One file per feature (`short-name.md`), listed here.
 | [preset publish](preset-publish.md)           | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | Write a preset to `.crannog/`                   |
 | [push](push.md)                               | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | `merge`, then push the branch like `git push`    |
 | [refresh](refresh.md)                         | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | Update a running crannog with the user's branches and tags |
-| [secret](secret.md)                           | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | Set, forget and list the proxy's secrets        |
+| [secret](secret.md)                           | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | Set, unset and list the proxy's secrets         |
 | [Seatbelt](seatbelt.md)                       | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | Both binaries can write only where crannog must |
 | [setup](setup.md)                             | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | Format of `.crannog/` and what crannog expects  |
 | [SSH causeway](ssh.md)                        | Implemented | [host-tools](../use-cases/host-tools.md)            | Reach a running crannog with SSH-based tools; `crannog ssh` (`--host`, `--path`, `--copy`) |

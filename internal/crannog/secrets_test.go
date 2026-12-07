@@ -171,7 +171,7 @@ func TestSetSecretUpdatesRunningProxies(t *testing.T) {
 	assert.Nil(t, f.proxySecrets(stopped), "a stopped proxy gets its secrets when it starts")
 }
 
-func TestForgetSecret(t *testing.T) {
+func TestUnsetSecret(t *testing.T) {
 	f := newFixture(t)
 	main := f.existing("main", defaultSetup(t))
 	f.set("github-token", secret.Global, "", "global-gh")
@@ -180,20 +180,20 @@ func TestForgetSecret(t *testing.T) {
 	f.out.Reset()
 	repo := f.m.repoDisplay(f.m.Repo.ID)
 
-	require.NoError(t, f.m.ForgetSecret("github-token", []secret.Kind{secret.Repository}, ""))
-	assert.Contains(t, f.out.String(), "✓ github-token is forgotten for "+repo+"\nThe crannogs of "+repo+" now use the global github-token\n")
+	require.NoError(t, f.m.UnsetSecret("github-token", []secret.Kind{secret.Repository}, ""))
+	assert.Contains(t, f.out.String(), "✓ github-token is unset for "+repo+"\nThe crannogs of "+repo+" now use the global github-token\n")
 	assert.Equal(t, map[string]string{"github-token": "global-gh"}, f.proxySecrets(main))
 
-	assert.EqualError(t, f.m.ForgetSecret("github-token", []secret.Kind{secret.Repository}, ""), "github-token is not set for "+repo)
+	assert.EqualError(t, f.m.UnsetSecret("github-token", []secret.Kind{secret.Repository}, ""), "github-token is not set for "+repo)
 
 	// Everywhere here: global, the repository and the crannog.
 	f.set("github-token", secret.Crannog, "", "main-gh")
 	f.out.Reset()
-	require.NoError(t, f.m.ForgetSecret("github-token", nil, ""))
-	assert.Contains(t, f.out.String(), "✓ github-token is forgotten globally and for the crannog of main\n")
+	require.NoError(t, f.m.UnsetSecret("github-token", nil, ""))
+	assert.Contains(t, f.out.String(), "✓ github-token is unset globally and for the crannog of main\n")
 	assert.Empty(t, f.kc.items)
 	assert.Empty(t, f.proxySecrets(main))
-	assert.EqualError(t, f.m.ForgetSecret("github-token", nil, ""),
+	assert.EqualError(t, f.m.UnsetSecret("github-token", nil, ""),
 		"github-token is not set globally, for "+repo+" or for the crannog of main")
 }
 
@@ -260,7 +260,7 @@ func TestSecretPlaces(t *testing.T) {
 }
 
 // destroy deletes the crannog's own secrets, not those of other levels.
-func TestDestroyForgetsTheCrannogSecrets(t *testing.T) {
+func TestDestroyDeletesTheCrannogSecrets(t *testing.T) {
 	f := newFixture(t)
 	f.existing("main", defaultSetup(t))
 	f.existing("feature/x", defaultSetup(t))
@@ -390,7 +390,7 @@ func TestSecretsReachOtherRepositories(t *testing.T) {
 	assert.Equal(t, map[string]string{"a": "g"}, f.proxySecrets(other), "the other repository's proxy is left alone")
 }
 
-func TestForgetSecretFallsBackToTheRepository(t *testing.T) {
+func TestUnsetSecretFallsBackToTheRepository(t *testing.T) {
 	f := newFixture(t)
 	main := f.existing("main", defaultSetup(t))
 	f.set("a", secret.Repository, "", "r")
@@ -399,26 +399,26 @@ func TestForgetSecretFallsBackToTheRepository(t *testing.T) {
 	f.out.Reset()
 	repo := f.m.repoDisplay(f.m.Repo.ID)
 
-	require.NoError(t, f.m.ForgetSecret("a", []secret.Kind{secret.Crannog}, ""))
-	assert.Contains(t, f.out.String(), "✓ a is forgotten for the crannog of main\nThe crannog of main now uses a of "+repo+"\n")
+	require.NoError(t, f.m.UnsetSecret("a", []secret.Kind{secret.Crannog}, ""))
+	assert.Contains(t, f.out.String(), "✓ a is unset for the crannog of main\nThe crannog of main now uses a of "+repo+"\n")
 	assert.Equal(t, map[string]string{"a": "r"}, f.proxySecrets(main))
 }
 
-// forget -c needs no existing crannog: the secrets of a destroyed one can
+// unset -c needs no existing crannog: the secrets of a destroyed one can
 // still be removed.
-func TestForgetSecretOfAGoneCrannog(t *testing.T) {
+func TestUnsetSecretOfAGoneCrannog(t *testing.T) {
 	f := newFixture(t)
 	main := f.existing("main", defaultSetup(t))
 	f.set("a", secret.Crannog, "main", "c")
 	require.NoError(t, main.dir.removeAll())
 
-	require.NoError(t, f.m.ForgetSecret("a", []secret.Kind{secret.Crannog}, "main"))
+	require.NoError(t, f.m.UnsetSecret("a", []secret.Kind{secret.Crannog}, "main"))
 	assert.Empty(t, f.kc.items)
 }
 
 // A level that cannot be deleted does not keep the others from being
-// forgotten, and from reaching the proxies.
-func TestForgetSecretGoesOnAfterAFailure(t *testing.T) {
+// unset, and from reaching the proxies.
+func TestUnsetSecretGoesOnAfterAFailure(t *testing.T) {
 	f := newFixture(t)
 	main := f.existing("main", defaultSetup(t))
 	f.set("a", secret.Global, "", "g")
@@ -428,9 +428,9 @@ func TestForgetSecretGoesOnAfterAFailure(t *testing.T) {
 	f.kc.deleteFails = map[string]bool{secret.RepositoryLevel(f.m.Repo.ID).Service(): true}
 	f.out.Reset()
 
-	err := f.m.ForgetSecret("a", nil, "")
+	err := f.m.UnsetSecret("a", nil, "")
 	assert.ErrorContains(t, err, "cannot be deleted")
-	assert.Contains(t, f.out.String(), "✓ a is forgotten globally and for the crannog of main\n")
+	assert.Contains(t, f.out.String(), "✓ a is unset globally and for the crannog of main\n")
 	assert.Equal(t, map[string]string{"a": "r"}, f.proxySecrets(main))
 }
 
@@ -450,9 +450,9 @@ func TestSecretsOutsideARepository(t *testing.T) {
 	_, _, err = m.Secrets("main", true)
 	assert.EqualError(t, err, "not in a git worktree: x")
 
-	assert.EqualError(t, m.ForgetSecret("a", nil, "main"), "not in a git worktree: x", "a branch needs a repository")
-	require.NoError(t, m.ForgetSecret("a", nil, ""))
-	assert.Contains(t, f.out.String(), "✓ a is forgotten globally\n")
+	assert.EqualError(t, m.UnsetSecret("a", nil, "main"), "not in a git worktree: x", "a branch needs a repository")
+	require.NoError(t, m.UnsetSecret("a", nil, ""))
+	assert.Contains(t, f.out.String(), "✓ a is unset globally\n")
 	assert.Len(t, f.kc.items, 1, "the repository's b stays")
 }
 

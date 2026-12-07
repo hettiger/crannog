@@ -114,7 +114,7 @@ git push crannog-<slug> main          # your new commits into the crannog
 | `crannog preset publish [name]` | Writes a preset to `.crannog/` |
 | `crannog preset list` | Lists all presets |
 | `crannog secret set <name>` | Sets a secret the proxy adds to requests: globally, `-r` for the repository, `-c` for a crannog |
-| `crannog secret forget <name>` | Forgets a secret |
+| `crannog secret unset <name>` | Unsets a secret |
 | `crannog secret list [name]` | Lists the secrets that apply here, or where one is set; never values |
 
 `crannog completion <shell>` prints a completion script for bash, zsh,
