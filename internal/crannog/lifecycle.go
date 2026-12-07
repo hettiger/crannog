@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"net/netip"
 	"os"
 	"path"
 	"path/filepath"
@@ -416,11 +417,19 @@ func (m *Manager) stop(t *target) error {
 // that the work volume exists. The new image is built first; a failing
 // build leaves the old containers in place (ADR 0022). With start, the
 // crannog is started afterwards; otherwise it stays stopped until the next
-// session.
-func (m *Manager) rebuild(t *target, hash string, start bool) error {
+// session. o are the crannog's objects as the caller found them.
+func (m *Manager) rebuild(t *target, hash string, o objects, start bool) error {
 	approved, cfg, err := m.loadApproved(t, hash)
 	if err != nil {
 		return err
+	}
+	// Like create, read before the build, so a broken global configuration
+	// does not wait for it, nor end the sessions and delete the containers.
+	var pool netip.Prefix
+	if !o.network {
+		if pool, err = m.networkPool(); err != nil {
+			return err
+		}
 	}
 	if err := m.prepareHost(t, cfg); err != nil {
 		return err
@@ -432,7 +441,7 @@ func (m *Manager) rebuild(t *target, hash string, start bool) error {
 		return err
 	}
 	if err := m.UI.Step("Rebuilding the crannog", "Rebuilt the crannog", func(context.Context) error {
-		return m.replaceContainers(t, hash, approved, cfg)
+		return m.replaceContainers(t, hash, approved, cfg, pool)
 	}); err != nil {
 		return err
 	}
@@ -443,8 +452,9 @@ func (m *Manager) rebuild(t *target, hash string, start bool) error {
 }
 
 // replaceContainers deletes the proxy and the crannog, creates what else
-// is missing and creates both again from the approved setup.
-func (m *Manager) replaceContainers(t *target, hash string, approved setup.Setup, cfg *config.Config) error {
+// is missing and creates both again from the approved setup. pool is the
+// network pool if rebuild read it, the zero Prefix otherwise.
+func (m *Manager) replaceContainers(t *target, hash string, approved setup.Setup, cfg *config.Config, pool netip.Prefix) error {
 	o, err := m.objects(t)
 	if err != nil {
 		return err
@@ -462,9 +472,11 @@ func (m *Manager) replaceContainers(t *target, hash string, approved setup.Setup
 		}
 	}
 	if !o.network {
-		pool, err := m.networkPool()
-		if err != nil {
-			return err
+		// The network went missing after rebuild looked for it.
+		if !pool.IsValid() {
+			if pool, err = m.networkPool(); err != nil {
+				return err
+			}
 		}
 		if err := m.createNetwork(t.names.Network, pool); err != nil {
 			return err

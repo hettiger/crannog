@@ -69,7 +69,7 @@ func (m *Manager) Apply(branchArg string) error {
 		}
 	default:
 		// A rebuilt proxy gets its secrets when it starts.
-		return m.rebuild(t, next, false)
+		return m.rebuild(t, next, o, false)
 	}
 	// A running proxy gets its secrets again, e.g. after crannog secret
 	// set could not reach it (ADR 0033).

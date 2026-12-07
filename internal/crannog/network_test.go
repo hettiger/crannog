@@ -180,3 +180,32 @@ func TestCheckoutUsesTheNetworkPool(t *testing.T) {
 	require.NoError(t, err, f.out.String())
 	assert.Equal(t, []string{"network create " + tg.names.Network + " 192.168.200.0/29"}, f.rt.callsWith("network create"))
 }
+
+// A broken global configuration stops a rebuild that has to create the
+// network again before the image is built: sessions and containers stay.
+func TestRebuildReadsTheGlobalConfigurationBeforeTheBuild(t *testing.T) {
+	f := newFixture(t)
+	s := defaultSetup(t)
+	tg := f.existing("main", s)
+	delete(f.rt.networks, tg.names.Network)
+	f.rt.calls = nil
+	f.writeGlobalConfig("network:\n  pool: 10.231.0.0/30\n")
+
+	_, err := f.m.ensureRunning(tg, presetSource(t, with(s, "container/extra", "x")))
+	require.ErrorContains(t, err, "network.pool")
+	assert.Empty(t, withoutExec(f.rt.calls))
+	assert.Contains(t, f.rt.containers, tg.names.Container)
+	assert.Contains(t, f.rt.containers, tg.names.Proxy)
+}
+
+// A rebuild that keeps the network does not read the global configuration.
+func TestRebuildWithTheNetworkIgnoresTheGlobalConfiguration(t *testing.T) {
+	f := newFixture(t)
+	s := defaultSetup(t)
+	tg := f.existing("main", s)
+	f.writeGlobalConfig("network:\n  pool: 10.231.0.0/30\n")
+
+	_, err := f.m.ensureRunning(tg, presetSource(t, with(s, "container/extra", "x")))
+	require.NoError(t, err, f.out.String())
+	assert.Empty(t, f.rt.callsWith("network create"))
+}

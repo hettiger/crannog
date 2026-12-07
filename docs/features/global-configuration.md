@@ -31,8 +31,8 @@ it. Without it, or with an empty one, the defaults shown above apply.
   new pool applies to networks created afterwards; existing crannogs keep
   their subnets.
 - **Read when needed:** when crannog creates a network, i.e. on building a
-  crannog (before the image is built) and on recreating a missing network.
-  Other commands do not read it.
+  crannog and on recreating a missing network, in both cases before the
+  image is built. Other commands do not read it.
 - **Errors:** unknown keys, a value that is not a valid pool and a file
   that is not a regular file (e.g. a symlink,
   [ADR 0013](../decisions/0013-host-file-access.md)) are errors that name

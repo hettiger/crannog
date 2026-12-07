@@ -226,7 +226,7 @@ func (m *Manager) ensureRunning(t *target, src *source) (bool, error) {
 			return false, err
 		}
 	case changeRebuild:
-		return false, m.rebuild(t, next, true)
+		return false, m.rebuild(t, next, o, true)
 	}
 	return false, m.start(t, o.status)
 }
