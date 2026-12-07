@@ -8,8 +8,7 @@
 # apply (reload and rebuild), list, secrets, destroy and self-repair.
 #
 # Uses the real ~/.crannog: the managed instructions blocks land in your
-# agent homes, as with any crannog, and crannog creates config.yml there if
-# it is missing. The secrets section needs the item
+# agent homes, as with any crannog. The secrets section needs the item
 # "crannog keychain" of install.sh in the login keychain and creates
 # ~/.crannog/secrets/crannog-secrets.keychain-db if it is missing; it sets
 # secrets only for its own repository and crannogs and forgets them again.
@@ -188,7 +187,6 @@ check "sudo apt-get update via the proxy" ok in_main 'sudo apt-get update -qq -o
 check "/state/codex and /state/opencode exist" ok in_main 'test -d /state/codex && test -d /state/opencode'
 check "/shared is writable" ok in_main 'echo smoke > /shared/smoke'
 check "/shared is the repository's shared directory" ok test -f "$HOME/.crannog/repositories/$ID/shared/smoke"
-check "the global configuration exists" ok test -f "$HOME/.crannog/config.yml"
 for a in claude codex opencode pi; do
   check "$a in PATH of the session" ok in_main "$a --version"
 done
