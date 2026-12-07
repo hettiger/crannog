@@ -315,7 +315,8 @@ func MkdirTemp(root *os.Root, prefix string) (string, error) {
 // CreateFile writes a new file name in root with data and reports whether
 // it did. It never replaces what exists at name, a symlink included, and
 // never leaves a partial file at name: the data goes to a temporary file
-// first, which is then linked to name.
+// first, synced to disk, which is then linked to name. Of several
+// processes creating name at once, the first one wins.
 func CreateFile(root *os.Root, name string, data []byte, perm fs.FileMode) (bool, error) {
 	if err := checkName(name); err != nil {
 		return false, err
@@ -327,6 +328,9 @@ func CreateFile(root *os.Root, name string, data []byte, perm fs.FileMode) (bool
 	}
 	defer root.Remove(tmp)
 	_, werr := f.Write(data)
+	if werr == nil {
+		werr = f.Sync()
+	}
 	if err := errors.Join(werr, f.Close()); err != nil {
 		return false, err
 	}

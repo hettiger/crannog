@@ -157,20 +157,14 @@ func ensureClientKey(h home.CrannogHome) (ssh.Signer, error) {
 	return signer, nil
 }
 
-// createLinked creates a key under a temporary name and links it to name,
-// which must not exist. If another process created name meanwhile, its key
-// is returned.
+// createLinked creates a key in name, which must not exist. If another
+// process created name meanwhile, its key is returned.
 func createLinked(r *os.Root, name, comment string) (ssh.Signer, error) {
 	data, err := newKey(comment)
 	if err != nil {
 		return nil, err
 	}
-	tmp := name + ".crannog-tmp-" + randomName()
-	if err := renameio.WriteFile(tmp, data, 0o600, renameio.WithRoot(r)); err != nil {
-		return nil, err
-	}
-	defer r.Remove(tmp)
-	if err := r.Link(tmp, name); err != nil && !errors.Is(err, fs.ErrExist) {
+	if _, err := hostfs.CreateFile(r, name, data, 0o600); err != nil {
 		return nil, err
 	}
 	signer, _, err := readKey(r, name)
@@ -217,12 +211,6 @@ func newKey(comment string) ([]byte, error) {
 		return nil, err
 	}
 	return pem.EncodeToMemory(block), nil
-}
-
-func randomName() string {
-	b := make([]byte, 8)
-	_, _ = rand.Read(b)
-	return fmt.Sprintf("%x", b)
 }
 
 // writeIfChanged writes a file readable by the user only, unless it holds
