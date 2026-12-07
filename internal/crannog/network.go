@@ -7,7 +7,7 @@ import (
 	"net/netip"
 	"slices"
 
-	"github.com/hettiger/crannog/internal/home"
+	"github.com/hettiger/crannog/internal/globalconfig"
 	"github.com/hettiger/crannog/internal/runtime"
 	"github.com/hettiger/crannog/internal/subnet"
 )
@@ -38,8 +38,8 @@ func (m *Manager) createNetwork(name string, pool netip.Prefix) error {
 	for attempt := 1; ; attempt++ {
 		s, ok := subnet.Free(pool, subnets(networks))
 		if !ok {
-			return fmt.Errorf("the network pool %s has no free /%d subnet left for network %s; crannog destroy removes crannogs no longer needed, or set a larger network.pool in %s",
-				pool, subnet.Bits, name, m.CrannogHome.Abs(home.GlobalConfig))
+			return fmt.Errorf("the network pool %s has no free /%d subnet left for network %s; crannog destroy removes crannogs no longer needed, or crannog config set %s <range> sets a larger pool",
+				pool, subnet.Bits, name, globalconfig.NetworkPool.Name)
 		}
 		err := networkCommand("creating network "+name, func(ctx context.Context) error {
 			return m.Runtime.CreateNetwork(ctx, name, s)

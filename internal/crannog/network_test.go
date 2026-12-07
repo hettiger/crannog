@@ -12,57 +12,44 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/hettiger/crannog/internal/globalconfig"
 	"github.com/hettiger/crannog/internal/home"
 	"github.com/hettiger/crannog/internal/testfs"
 )
 
-// writeGlobalConfig writes ~/.crannog/config.yml.
-func (f *fixture) writeGlobalConfig(content string) {
-	testfs.WriteFile(f.t, f.m.CrannogHome.Root, home.GlobalConfig, content, 0o644)
-}
-
-func (f *fixture) readGlobalConfig() string {
-	data, err := f.m.CrannogHome.Root.ReadFile(home.GlobalConfig)
-	require.NoError(f.t, err)
-	return string(data)
-}
-
-// crannog creates the global configuration when it first needs it, and
-// never changes an existing one.
-func TestGlobalConfigIsCreatedWhenNeeded(t *testing.T) {
+// Without a global configuration, the defaults apply; crannog does not
+// create one.
+func TestNetworkPoolWithoutAGlobalConfiguration(t *testing.T) {
 	f := newFixture(t)
-	_, err := f.m.List()
-	require.NoError(t, err)
-	assert.False(t, testfs.Exists(t, f.m.CrannogHome.Root, home.GlobalConfig), "not needed, not created")
-
 	pool, err := f.m.networkPool()
 	require.NoError(t, err)
 	assert.Equal(t, "10.231.0.0/16", pool.String())
-	assert.Equal(t, string(globalconfig.Template()), f.readGlobalConfig(), "created with the defaults")
-
-	f.writeGlobalConfig("network:\n  pool: 192.168.200.0/24\n")
-	pool, err = f.m.networkPool()
-	require.NoError(t, err)
-	assert.Equal(t, "192.168.200.0/24", pool.String())
-	assert.Equal(t, "network:\n  pool: 192.168.200.0/24\n", f.readGlobalConfig(), "an edited file stays")
-
-	require.NoError(t, f.m.CrannogHome.Root.Remove(home.GlobalConfig))
-	_, err = f.m.networkPool()
-	require.NoError(t, err)
-	assert.Equal(t, string(globalconfig.Template()), f.readGlobalConfig(), "a deleted file is created again")
+	assert.False(t, testfs.Exists(t, f.m.CrannogHome.Root, home.GlobalConfig))
 }
 
 func TestNetworkPool(t *testing.T) {
 	f := newFixture(t)
-	f.writeGlobalConfig("network: {}\n")
+	f.writeGlobalConfig("network:\n  pool: 192.168.200.0/24\n")
 	pool, err := f.m.networkPool()
 	require.NoError(t, err)
-	assert.Equal(t, "10.231.0.0/16", pool.String(), "a key left out takes its default")
+	assert.Equal(t, "192.168.200.0/24", pool.String())
+
+	f.writeGlobalConfig("network: {}\n")
+	pool, err = f.m.networkPool()
+	require.NoError(t, err)
+	assert.Equal(t, "10.231.0.0/16", pool.String(), "a key left out has its default")
 
 	f.writeGlobalConfig("network:\n  pool: 8.8.0.0/16\n")
 	_, err = f.m.networkPool()
-	assert.ErrorContains(t, err, f.m.CrannogHome.Abs(home.GlobalConfig)+": network.pool")
+	assert.EqualError(t, err, `network.pool: "8.8.0.0/16" is not a private IPv4 range in CIDR notation without host bits, of at least a /29 (a prefix length of 29 or less, e.g. 10.231.0.0/16); change it with crannog config set network.pool <value>, or return to the default with crannog config unset network.pool`)
+}
+
+// A file crannog cannot read is an error that names it.
+func TestNetworkPoolWithABrokenFile(t *testing.T) {
+	f := newFixture(t)
+	f.writeGlobalConfig("network: [\n")
+	_, err := f.m.networkPool()
+	require.ErrorContains(t, err, "cannot read the global configuration "+f.m.CrannogHome.Abs(home.GlobalConfig)+": yaml:")
+	assert.ErrorContains(t, err, "; deleting it returns all settings to their defaults")
 }
 
 // The global configuration is crannog's state: a symlink is not followed
@@ -72,7 +59,8 @@ func TestNetworkPoolRefusesASymlink(t *testing.T) {
 	testfs.WriteFile(t, f.m.CrannogHome.Root, "elsewhere.yml", "network:\n  pool: 192.168.200.0/24\n", 0o644)
 	require.NoError(t, f.m.CrannogHome.Root.Symlink("elsewhere.yml", home.GlobalConfig))
 	_, err := f.m.networkPool()
-	assert.ErrorContains(t, err, "is not a regular file")
+	assert.ErrorContains(t, err, f.m.CrannogHome.Abs(home.GlobalConfig)+" is not a regular file")
+	assert.ErrorContains(t, f.m.SetConfig("network.pool", "10.0.0.0/8"), "is not a regular file")
 	target, err := f.m.CrannogHome.Root.Readlink(home.GlobalConfig)
 	require.NoError(t, err)
 	assert.Equal(t, "elsewhere.yml", target)
@@ -98,7 +86,7 @@ func TestCreateNetworkWithAFullPool(t *testing.T) {
 	f.rt.networks["other"] = netip.MustParsePrefix("192.168.200.0/29")
 	err := f.m.createNetwork("n", netip.MustParsePrefix("192.168.200.0/29"))
 	require.ErrorContains(t, err, "the network pool 192.168.200.0/29 has no free /29 subnet left for network n")
-	assert.ErrorContains(t, err, "network.pool in "+f.m.CrannogHome.Abs(home.GlobalConfig))
+	assert.ErrorContains(t, err, "crannog config set network.pool <range> sets a larger pool")
 	assert.Empty(t, f.rt.calls)
 }
 

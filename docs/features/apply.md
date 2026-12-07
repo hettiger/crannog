@@ -26,7 +26,7 @@ crannog apply [branch] [--yes]
 - A missing container, network or state volume is listed and recreated
   with a rebuild, also when the setup is unchanged; the work volume stays
   as it is. A recreated network gets a subnet from the network pool of the
-  [global configuration](global-configuration.md)
+  [global configuration](config.md)
   ([ADR 0036](../decisions/0036-network-subnets.md)). A missing work volume is an error that points to
   `crannog destroy`
   ([ADR 0021](../decisions/0021-crannog-state-on-the-host.md)).

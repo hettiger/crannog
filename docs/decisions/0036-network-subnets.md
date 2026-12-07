@@ -36,7 +36,7 @@ without a hang.
 - **A `/29` per crannog:** room for the gateway, the proxy and the
   crannog.
 - **From the network pool:** the range `network.pool` of the
-  [global configuration](../features/global-configuration.md), by
+  [global configuration](../glossary.md#global-configuration), by
   default `10.231.0.0/16`. It must be a private IPv4 range (vmnet accepts
   no other) of at least a `/29` (a prefix length of 29 or less).
 - **The first free subnet:** the first `/29` of the pool that overlaps
@@ -44,7 +44,7 @@ without a hang.
   server refuses an overlapping subnet; if another network took the
   subnet in the meantime, e.g. one of a crannog built at the same time,
   crannog tries the next free one, in up to 5 attempts in all. A full
-  pool is an error that names the pool and where to change it.
+  pool is an error that names the pool and how to change it.
 - **Existing networks stay:** a network created with a subnet from vmnet
   keeps it until crannog creates the network again. A changed pool only
   applies to networks created afterwards.
@@ -78,6 +78,6 @@ without a hang.
   holds 8192 networks. Memory limits the crannogs that run at a time.
 - crannog only sees the networks of Apple Containers. A pool that
   overlaps a network of the Mac, e.g. one a VPN routes, is not detected;
-  the user changes `network.pool`.
+  the user changes `network.pool` with `crannog config set`.
 - A runtime that hangs for another reason still needs a restart, but
   crannog says so after 60 seconds instead of hanging.

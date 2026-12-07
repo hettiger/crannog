@@ -52,7 +52,7 @@ branches.
    builds the image if missing, pulls the proxy image, generates the CA
    (ECDSA P-256, valid for 20 years), creates the network with the first
    free `/29` of the network pool of the
-   [global configuration](global-configuration.md)
+   [global configuration](config.md)
    ([ADR 0036](../decisions/0036-network-subnets.md)), volumes, proxy and
    crannog, starts them, adds the remote `crannog-<slug>`, initializes the
    repository at `/work/<host path>` and pushes all branches as `origin/*`,

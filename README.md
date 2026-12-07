@@ -116,10 +116,12 @@ git push crannog-<slug> main          # your new commits into the crannog
 | `crannog secret set <name>` | Sets a secret the proxy adds to requests: globally, `-r` for the repository, `-c` for a crannog |
 | `crannog secret unset <name>` | Unsets a secret |
 | `crannog secret list [name]` | Lists the secrets that apply here, or where one is set; never values |
+| `crannog config list` | Lists the global configuration, defaults marked |
+| `crannog config get\|set\|unset <key> [value]` | Prints, sets or unsets a key of the global configuration |
 
 `crannog completion <shell>` prints a completion script for bash, zsh,
-fish or PowerShell, which completes branches, preset names and secret
-names; see `crannog completion --help`. `crannog man` prints a man page
+fish or PowerShell, which completes branches, preset names, secret
+names and the keys of the global configuration; see `crannog completion --help`. `crannog man` prints a man page
 of all commands, which `install.sh` installs (`man crannog`). Both are
 left out of the command list.
 
@@ -168,13 +170,12 @@ point.
 crannog only uses a setup you approved: when `.crannog/` changes, including
 changes an agent committed, it shows the diff and asks before using it.
 
-Settings of your Mac that apply to all repositories are in the
-[global configuration](docs/features/global-configuration.md),
-`~/.crannog/config.yml`, which crannog creates with the defaults when it
-builds the first crannog. For now,
-that is the range the crannogs' networks get their subnets from,
-`10.231.0.0/16` by default; change it if it collides with a network of
-your Mac, e.g. one of a VPN.
+Settings of your Mac that apply to all repositories are the
+[global configuration](docs/features/config.md), set with
+`crannog config`. For now, that is the range the crannogs' networks get
+their subnets from, `network.pool`, `10.231.0.0/16` by default; change it
+if it collides with a network of your Mac, e.g. one of a VPN:
+`crannog config set network.pool 192.168.200.0/24`.
 
 ## Documentation
 

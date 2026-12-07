@@ -19,14 +19,18 @@ the one the user is looking at.
   [repository](../glossary.md#repository) has a `.crannog/` directory, its
   [setup](../glossary.md#setup). Settings of the user's Mac that apply to
   all repositories, such as the network pool
-  ([ADR 0036](0036-network-subnets.md)), are in the
-  [global configuration](../glossary.md#global-configuration),
-  `~/.crannog/config.yml` ([format](../features/global-configuration.md)).
-  Like the other files in `~/.crannog`, crannog creates it when it first
-  needs it, and never changes an existing one; a key left out takes its
-  default.
-  It is not versioned and needs no approval: it is the user's own and
-  does not come with a repository.
+  ([ADR 0036](0036-network-subnets.md)), are the
+  [global configuration](../glossary.md#global-configuration). It is
+  not versioned and needs no approval: it is the user's own and does not
+  come with a repository.
+- **The global configuration is set with commands:** `crannog config`
+  lists, gets, sets and unsets its keys
+  ([ADR 0027](0027-cli-commands.md), [config](../features/config.md)).
+  `set` checks a value before it takes it. crannog keeps the keys set in
+  `~/.crannog/config.yml`, a file of its own that crannog never tells the
+  user to edit and never creates on its own; without it, or without a
+  key in it, the defaults apply. Keys crannog does not know, e.g. of a
+  newer version, are ignored and kept.
 
   ```
   .crannog/
@@ -65,8 +69,12 @@ the one the user is looking at.
 - **Everything in the repository, without a global configuration:**
   settings of the Mac would travel with the repository to other Macs and
   differ between repositories on one Mac.
-- **A global configuration only the user creates:** harder to find; a
-  file crannog creates shows what can be set and where.
+- **A global configuration the user edits:** a mistake only shows when
+  crannog next reads the file, e.g. when building a crannog, and the user
+  has to learn its format and where it is. Commands check the value at
+  once, complete the keys and leave crannog free to change the file.
+- **Rejecting keys crannog does not know:** after using a newer version,
+  an older one would fail on the newer one's keys.
 - **Settings of the Mac in environment variables:** invisible, and must
   be set where every crannog command, including one started from an app,
   sees them.

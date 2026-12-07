@@ -41,6 +41,10 @@ the state, it does without a command.
   | `crannog secret set <name> [-g \| -r \| -c [branch]]` | Sets a secret the proxy adds to requests ([ADR 0033](0033-proxy-secrets.md)) |
   | `crannog secret unset <name> [-a [branch] \| -g \| -r \| -c [branch]]` | Unsets a secret |
   | `crannog secret list [name \| -c [branch]]` | Lists the secrets that apply here, or where one is set |
+  | `crannog config list` | Lists the keys of the global configuration with their values, defaults marked ([ADR 0023](0023-repository-configuration.md)) |
+  | `crannog config get <key>` | Prints the value of a key |
+  | `crannog config set <key> <value>` | Sets a key |
+  | `crannog config unset <key>` | Unsets a key, so that it has its default |
 
 - **`[branch]`** defaults to the checked-out branch and must be a local
   branch (`refs/heads/<branch>`). `stop` and `destroy` also accept the start
@@ -145,7 +149,8 @@ the state, it does without a command.
   scheme subcommands of `open` and `url` to the start branches of the
   repository's crannogs, running or not, `preset publish` to the
   preset names, `secret` to the names of the secrets and after `-c` or
-  `-a` to the start branches. Completion is fast and has no side effects
+  `-a` to the start branches, `config get` and `config set` to the keys
+  of the global configuration and `config unset` to the keys set. Completion is fast and has no side effects
   beyond opening `~/.crannog` (which creates the empty directory) and, for
   secret names, unlocking crannog's keychain, which is harmless
   ([ADR 0033](0033-proxy-secrets.md)): it never repairs,

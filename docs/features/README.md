@@ -7,10 +7,10 @@ One file per feature (`short-name.md`), listed here.
 | [apply](apply.md)                             | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | Apply changes to `.crannog/` without a session  |
 | [checkout](checkout.md)                       | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | Open a session in the crannog of a branch       |
 | [CLI](cli.md)                                 | Implemented | –                                                  | Help, `--version`, messages, errors, hidden `completion` and `man` |
+| [config](config.md)                           | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | List, get, set and unset the global configuration, e.g. the network pool |
 | [default preset](default-preset.md)           | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | The bundled `.crannog/` for any repository      |
 | [destroy](destroy.md)                         | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | Destroy a crannog after a confirmation          |
 | [git-remote-crannog](git-remote-crannog.md)   | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | git remote helper of the git causeway           |
-| [global configuration](global-configuration.md) | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | `~/.crannog/config.yml`: settings of the Mac, e.g. the network pool |
 | [install](install.md)                         | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | `install.sh`: install or update crannog         |
 | [list](list.md)                               | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | List the repository's crannogs                  |
 | [merge](merge.md)                             | Implemented | [autonomous-agent](../use-cases/autonomous-agent.md) | Fast-forward a branch to its running crannog    |

@@ -62,7 +62,7 @@ current state ([ADR 0004](0004-knowledge-base.md)). New ADRs use
 
 | ADR | Decides |
 | --- | ------- |
-| [0023](0023-repository-configuration.md) Repository configuration | `.crannog/` per repository, native `iron-proxy.yaml`, build context, which source is read; settings of the Mac in the global configuration `~/.crannog/config.yml` |
+| [0023](0023-repository-configuration.md) Repository configuration | `.crannog/` per repository, native `iron-proxy.yaml`, build context, which source is read; settings of the Mac in the global configuration, set with `crannog config` |
 | [0024](0024-setup-approval.md) Setup approval | Diff and approval before a setup is used; approved once, approved always; never skipped by `--yes` |
 | [0025](0025-configuration-schema.md) Configuration schema | `config.yml` keys, `CRANNOG_*` variables, interpolation, setup hash, image name |
 | [0026](0026-presets.md) Presets | Bundled and user presets, `default` as fallback, no approval for presets |
