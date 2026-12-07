@@ -118,9 +118,9 @@ func TestSSHKeysPerCrannog(t *testing.T) {
 // A client key that another crannog process created meanwhile wins.
 func TestClientKeyCreatedConcurrently(t *testing.T) {
 	r, _ := testfs.TempRoot(t)
-	first, err := createLinked(r, clientKeyFile, "crannog")
+	first, err := createKey(r, clientKeyFile, "crannog")
 	require.NoError(t, err)
-	second, err := createLinked(r, clientKeyFile, "crannog")
+	second, err := createKey(r, clientKeyFile, "crannog")
 	require.NoError(t, err)
 	assert.Equal(t, first.PublicKey().Marshal(), second.PublicKey().Marshal())
 	entries, err := fs.ReadDir(r.FS(), ".")

@@ -145,7 +145,7 @@ func ensureClientKey(h home.CrannogHome) (ssh.Signer, error) {
 	defer r.Close()
 	signer, _, err := readKey(r, clientKeyFile)
 	if errors.Is(err, fs.ErrNotExist) {
-		signer, err = createLinked(r, clientKeyFile, "crannog")
+		signer, err = createKey(r, clientKeyFile, "crannog")
 	}
 	if err != nil {
 		return nil, err
@@ -157,9 +157,9 @@ func ensureClientKey(h home.CrannogHome) (ssh.Signer, error) {
 	return signer, nil
 }
 
-// createLinked creates a key in name, which must not exist. If another
+// createKey creates a key in name, which must not exist. If another
 // process created name meanwhile, its key is returned.
-func createLinked(r *os.Root, name, comment string) (ssh.Signer, error) {
+func createKey(r *os.Root, name, comment string) (ssh.Signer, error) {
 	data, err := newKey(comment)
 	if err != nil {
 		return nil, err
