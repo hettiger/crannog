@@ -73,8 +73,9 @@ func (m *Manager) list(prefix string) ([]runtime.Container, error) {
 // failure, it removes everything it created, the host directory included
 // (the image stays). The caller has checked that nothing with the crannog's
 // names existed before (leftovers), so the removal by name deletes nothing
-// else.
-func (m *Manager) create(t *target, hash string) (err error) {
+// else. pool is the network pool, which the caller read before the
+// approval.
+func (m *Manager) create(t *target, hash string, pool netip.Prefix) (err error) {
 	defer func() {
 		if err != nil {
 			if errors.Is(err, ui.ErrInterrupted) {
@@ -93,12 +94,6 @@ func (m *Manager) create(t *target, hash string) (err error) {
 	}()
 
 	approved, cfg, err := m.loadApproved(t, hash)
-	if err != nil {
-		return err
-	}
-	// Read before the build, so a broken global configuration does not
-	// wait for it.
-	pool, err := m.networkPool()
 	if err != nil {
 		return err
 	}

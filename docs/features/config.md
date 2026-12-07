@@ -82,8 +82,8 @@ that is not set is no error; it says that the default applies.
 - **Keys crannog does not know**, e.g. those of a newer version, are
   ignored and kept when `set` or `unset` write the file.
 - **Read when needed:** by the `config` commands and when crannog creates
-  a network, i.e. on building a crannog, e.g. on the first
-  `crannog checkout`, and on recreating a missing network, in both cases
+  a network: on building a crannog, e.g. on the first `crannog checkout`,
+  before it asks for approval, and on recreating a missing network
   before the image is built. Other commands do not read it.
 - **Errors:** an invalid value, in `config list`, `config get` or when
   creating a network, is an error that says to change it with

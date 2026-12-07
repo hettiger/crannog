@@ -178,15 +178,26 @@ func (r *hangingNetworkRuntime) DeleteNetwork(ctx context.Context, _ string) err
 	return ctx.Err()
 }
 
-// A broken global configuration stops checkout before the image is built.
-func TestCheckoutReadsTheGlobalConfigurationBeforeTheBuild(t *testing.T) {
+// A broken global configuration stops the first checkout before the
+// approval: nothing is asked, built or created, nothing is said to be
+// removed, and no host directory stays behind.
+func TestCheckoutReadsTheGlobalConfigurationFirst(t *testing.T) {
 	f := newFixture(t)
 	stubHelper(t)
+	tg := f.target("main")
+	writeSetup(t, f.dir, with(defaultSetup(t), "container/extra", "x"))
+	f.prompt.terminal = true
+	f.prompt.answer = true
 	f.writeGlobalConfig("network:\n  pool: 10.231.0.0/30\n")
+
 	_, err := f.m.Checkout("", []string{"true"})
 	require.ErrorContains(t, err, "network.pool")
-	assert.Empty(t, f.rt.callsWith("build"))
-	assert.Empty(t, f.rt.networks)
+	assert.Empty(t, f.prompt.asked)
+	assert.Empty(t, f.rt.calls)
+	assert.NotContains(t, f.out.String(), "removing what was created")
+	exists, err := tg.dir.exists()
+	require.NoError(t, err)
+	assert.False(t, exists)
 }
 
 func TestCheckoutUsesTheNetworkPool(t *testing.T) {
