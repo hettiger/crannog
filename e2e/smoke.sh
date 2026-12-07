@@ -8,7 +8,8 @@
 # apply (reload and rebuild), list, secrets, destroy and self-repair.
 #
 # Uses the real ~/.crannog: the managed instructions blocks land in your
-# agent homes, as with any crannog. The secrets section needs the item
+# agent homes, as with any crannog, and crannog creates config.yml there if
+# it is missing. The secrets section needs the item
 # "crannog keychain" of install.sh in the login keychain and creates
 # ~/.crannog/secrets/crannog-secrets.keychain-db if it is missing; it sets
 # secrets only for its own repository and crannogs and forgets them again.
@@ -187,6 +188,7 @@ check "sudo apt-get update via the proxy" ok in_main 'sudo apt-get update -qq -o
 check "/state/codex and /state/opencode exist" ok in_main 'test -d /state/codex && test -d /state/opencode'
 check "/shared is writable" ok in_main 'echo smoke > /shared/smoke'
 check "/shared is the repository's shared directory" ok test -f "$HOME/.crannog/repositories/$ID/shared/smoke"
+check "the global configuration exists" ok test -f "$HOME/.crannog/config.yml"
 for a in claude codex opencode pi; do
   check "$a in PATH of the session" ok in_main "$a --version"
 done
@@ -204,8 +206,12 @@ REMOTE="$(remotes)"
 NAME="crannog-${ID:0:8}-${REMOTE#crannog-}"
 info "remote while running: ${REMOTE:-none}"
 check "remote crannog-<slug> exists while a session runs" ok [ -n "$REMOTE" ]
-# A /29 from the network pool, not one of vmnet's 10 subnets (ADR 0036).
+# A /29 from the network pool, not one of vmnet's 10 subnets (ADR 0036),
+# still internal: the crannog reaches the internet only through the proxy.
 check "the network has a /29 subnet" ok has "^$NAME-net .*/29\$" container network list
+check "the network is internal (host-only)" ok has '"mode" *: *"hostOnly"' container network inspect "$NAME-net"
+# Negated in the session, so a failing checkout does not pass the check.
+check "no internet without the proxy" ok in_main '! curl --noproxy "*" -sk -m 10 -o /dev/null https://1.1.1.1/'
 check "crannog list: running, 1 session" ok [ "$(status_of main)" = "running 1" ]
 check "second session without a terminal: warning, no question" ok has 'already running' cn checkout -- true
 check "agent commits on main and on a new branch in a worktree" ok in_main \
