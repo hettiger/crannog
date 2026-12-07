@@ -18,8 +18,9 @@ import (
 // because another network took the one it picked in the meantime.
 const maxNetworkAttempts = 5
 
-// globalConfig reads the global configuration; without one, the defaults
-// apply. It must be a regular file, never a symlink (ADR 0013).
+// globalConfig reads the global configuration. Opening the crannog home
+// created it; if it was deleted since, the defaults apply. It must be a
+// regular file, never a symlink (ADR 0013).
 func (m *Manager) globalConfig() (*globalconfig.Config, error) {
 	file := m.CrannogHome.Abs(home.GlobalConfig)
 	info, err := m.CrannogHome.Root.Lstat(home.GlobalConfig)

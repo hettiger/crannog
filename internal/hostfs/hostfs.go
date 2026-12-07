@@ -312,6 +312,33 @@ func MkdirTemp(root *os.Root, prefix string) (string, error) {
 	return "", fmt.Errorf("cannot create a temporary directory %s* in %s", prefix, root.Name())
 }
 
+// CreateFile writes a new file name in root with data and reports whether
+// it did. It never replaces what exists at name, a symlink included, and
+// never leaves a partial file at name: the data goes to a temporary file
+// first, which is then linked to name.
+func CreateFile(root *os.Root, name string, data []byte, perm fs.FileMode) (bool, error) {
+	if err := checkName(name); err != nil {
+		return false, err
+	}
+	tmp := name + ".tmp-" + randomSuffix()
+	f, err := root.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, perm)
+	if err != nil {
+		return false, err
+	}
+	defer root.Remove(tmp)
+	_, werr := f.Write(data)
+	if err := errors.Join(werr, f.Close()); err != nil {
+		return false, err
+	}
+	if err := root.Link(tmp, name); err != nil {
+		if errors.Is(err, fs.ErrExist) {
+			return false, nil
+		}
+		return false, err
+	}
+	return true, nil
+}
+
 func randomSuffix() string {
 	b := make([]byte, 8)
 	_, _ = rand.Read(b)

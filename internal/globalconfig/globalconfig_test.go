@@ -54,3 +54,12 @@ func TestParseRejects(t *testing.T) {
 func TestDefault(t *testing.T) {
 	assert.Equal(t, DefaultPool, Default().NetworkPool)
 }
+
+// The template sets every default, written out.
+func TestTemplate(t *testing.T) {
+	c, err := Parse(Template())
+	require.NoError(t, err)
+	assert.Equal(t, Default(), c)
+	assert.Contains(t, string(Template()), "  pool: 10.231.0.0/16\n")
+	assert.Contains(t, string(Template()), "a /29 each")
+}

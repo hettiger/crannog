@@ -331,3 +331,36 @@ func TestTempDirRemoveStaysInItsParent(t *testing.T) {
 	assert.Equal(t, "keep", testfs.ReadFile(t, outer, filepath.Join("tmp", name, "keep")), "the other directory is untouched")
 	assert.False(t, testfs.Exists(t, outer, filepath.Join("tmp-moved", name)), "removed where it was created")
 }
+
+func TestCreateFile(t *testing.T) {
+	root, _ := testfs.TempRoot(t)
+	created, err := CreateFile(root, "f", []byte("first\n"), 0o640)
+	require.NoError(t, err)
+	assert.True(t, created)
+	data, err := root.ReadFile("f")
+	require.NoError(t, err)
+	assert.Equal(t, "first\n", string(data))
+	info, err := root.Lstat("f")
+	require.NoError(t, err)
+	assert.Zero(t, info.Mode().Perm()&^0o640, "at most perm")
+
+	created, err = CreateFile(root, "f", []byte("second\n"), 0o640)
+	require.NoError(t, err)
+	assert.False(t, created, "an existing file stays")
+	data, err = root.ReadFile("f")
+	require.NoError(t, err)
+	assert.Equal(t, "first\n", string(data))
+
+	require.NoError(t, root.Symlink("missing", "link"))
+	created, err = CreateFile(root, "link", []byte("x"), 0o644)
+	require.NoError(t, err)
+	assert.False(t, created, "a symlink stays, even a dangling one")
+	target, err := root.Readlink("link")
+	require.NoError(t, err)
+	assert.Equal(t, "missing", target)
+
+	assert.Equal(t, []string{"f", "link"}, names(t, root, "."), "no temporary files are left")
+
+	_, err = CreateFile(root, filepath.Join("d", "f"), nil, 0o644)
+	assert.ErrorContains(t, err, "invalid name")
+}

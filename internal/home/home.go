@@ -3,9 +3,11 @@
 package home
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 
+	"github.com/hettiger/crannog/internal/globalconfig"
 	"github.com/hettiger/crannog/internal/hostfs"
 )
 
@@ -18,11 +20,16 @@ type CrannogHome struct {
 }
 
 // OpenCrannogHome opens the crannog home of the current user, creating it
-// if needed.
+// and the global configuration if needed. An existing global configuration
+// is never changed.
 func OpenCrannogHome() (CrannogHome, error) {
 	root, err := hostfs.OpenCrannogHome()
 	if err != nil {
 		return CrannogHome{}, err
+	}
+	if _, err := hostfs.CreateFile(root, GlobalConfig, globalconfig.Template(), 0o644); err != nil {
+		root.Close()
+		return CrannogHome{}, fmt.Errorf("creating %s: %w", filepath.Join(root.Name(), GlobalConfig), err)
 	}
 	return CrannogHome{Dir: root.Name(), Root: root}, nil
 }
@@ -37,7 +44,8 @@ const (
 	// Cache holds the package caches shared by all crannogs.
 	Cache = "cache"
 	// GlobalConfig is the global configuration, the settings of the
-	// user's Mac for all repositories (ADR 0023).
+	// user's Mac for all repositories (ADR 0023). OpenCrannogHome creates
+	// it if it is missing.
 	GlobalConfig = "config.yml"
 	// Presets holds the user's presets.
 	Presets = "presets"

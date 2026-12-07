@@ -22,8 +22,10 @@ the one the user is looking at.
   ([ADR 0036](0036-network-subnets.md)), are in the
   [global configuration](../glossary.md#global-configuration),
   `~/.crannog/config.yml` ([format](../features/global-configuration.md)).
-  It is optional, not versioned and needs no approval: it is the user's
-  own and does not come with a repository.
+  crannog creates it when it opens `~/.crannog` and the file is missing,
+  and never changes an existing one; a key left out takes its default.
+  It is not versioned and needs no approval: it is the user's own and
+  does not come with a repository.
 
   ```
   .crannog/
@@ -62,6 +64,8 @@ the one the user is looking at.
 - **Everything in the repository, without a global configuration:**
   settings of the Mac would travel with the repository to other Macs and
   differ between repositories on one Mac.
+- **A global configuration only the user creates:** harder to find; a
+  file crannog creates shows what can be set and where.
 - **Settings of the Mac in environment variables:** invisible, and must
   be set where every crannog command, including one started from an app,
   sees them.

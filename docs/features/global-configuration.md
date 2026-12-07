@@ -11,14 +11,23 @@ repositories. For now, the network pool.
 
 ## Usage
 
+crannog creates the file when a command opens `~/.crannog` and the file is
+missing, e.g. on the first `crannog checkout`, with the defaults written
+out:
+
 ```yaml
+# crannog's global configuration: settings of this Mac for all
+# repositories. A key left out takes its default.
+# https://github.com/hettiger/crannog/blob/main/docs/features/global-configuration.md
+
 network:
   # Private IPv4 range the crannogs' networks get a /29 each from.
   pool: 10.231.0.0/16
 ```
 
-The file is optional, and so is every key in it; crannog does not create
-it. Without it, or with an empty one, the defaults shown above apply.
+Edit it as needed. crannog never changes an existing file. A key left out
+takes its default, so does every key of an empty file. A deleted file is
+created again by the next command that opens `~/.crannog`.
 
 ## Behavior
 
@@ -34,6 +43,9 @@ it. Without it, or with an empty one, the defaults shown above apply.
 - **Read when needed:** when crannog creates a network, i.e. on building a
   crannog and on recreating a missing network, in both cases before the
   image is built. Other commands do not read it.
+- **Creation:** atomic, so a command reading at the same time sees no
+  partial file, and when two commands create it at once, one of them
+  wins. Something else at its path, e.g. a symlink, is left alone.
 - **Errors:** unknown keys, a value that is not a valid pool and a file
   that is not a regular file (e.g. a symlink,
   [ADR 0013](../decisions/0013-host-file-access.md)) are errors that name
