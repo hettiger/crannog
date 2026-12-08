@@ -2,6 +2,7 @@ package runtime
 
 import (
 	"context"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -221,23 +222,91 @@ func TestCleanStderr(t *testing.T) {
 	assert.Equal(t, "Error: not found; hint", cleanStderr("[0/6] [0s]\nError: not found\n\n hint \n"))
 }
 
-func TestReadinessCommandsCancelBlockedProcess(t *testing.T) {
+func TestBoundedCommandsCancelBlockedProcess(t *testing.T) {
 	// exec keeps sleep in the CLI process, so cancellation must reap it.
 	fakeCLI(t, "echo 'probe started' >&2\nexec sleep 30")
-	for _, command := range []string{"exec", "list"} {
-		t.Run(command, func(t *testing.T) {
+	commands := map[string]func(context.Context) error{
+		"exec": func(ctx context.Context) error {
+			_, err := (CLI{}).Exec(ctx, "test", ExecOptions{}, "true")
+			return err
+		},
+		"list": func(ctx context.Context) error {
+			_, err := (CLI{}).List(ctx, "test")
+			return err
+		},
+		"network list": func(ctx context.Context) error {
+			_, err := (CLI{}).Networks(ctx)
+			return err
+		},
+		"network create": func(ctx context.Context) error {
+			return (CLI{}).CreateNetwork(ctx, "test", netip.MustParsePrefix("10.231.0.0/29"))
+		},
+		"network delete": func(ctx context.Context) error {
+			return (CLI{}).DeleteNetwork(ctx, "test")
+		},
+	}
+	for name, run := range commands {
+		t.Run(name, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 			defer cancel()
 			started := time.Now()
-			var err error
-			if command == "exec" {
-				_, err = (CLI{}).Exec(ctx, "test", ExecOptions{}, "true")
-			} else {
-				_, err = (CLI{}).List(ctx, "test")
-			}
+			err := run(ctx)
 			require.ErrorIs(t, err, context.DeadlineExceeded)
 			require.ErrorContains(t, err, "probe started")
 			assert.Less(t, time.Since(started), 5*time.Second)
 		})
 	}
+}
+
+// Shortened output of container network list --format json, container
+// 1.7.1: the encoding of its NetworkResource, as network inspect prints it.
+const networksJSON = `[
+  {
+    "id": "default",
+    "configuration": {"name": "default", "mode": "nat", "labels": {"com.apple.container.resource.role": "builtin"}},
+    "status": {"ipv4Subnet": "192.168.64.0/24", "ipv4Gateway": "192.168.64.1"}
+  },
+  {
+    "id": "crannog-0123abcd-main-1a2b3c4d-net",
+    "configuration": {"name": "crannog-0123abcd-main-1a2b3c4d-net", "mode": "hostOnly"},
+    "status": {"ipv4Subnet": "10.231.0.0/29", "ipv4Gateway": "10.231.0.1", "ipv6Subnet": "fd89:da72:8d9f:1799::/64"}
+  },
+  {
+    "id": "starting",
+    "configuration": {"name": "starting"},
+    "status": {}
+  }
+]`
+
+func TestParseNetworks(t *testing.T) {
+	networks, err := parseNetworks([]byte(networksJSON))
+	require.NoError(t, err)
+	assert.Equal(t, []Network{
+		{Name: "default", IPv4Subnet: netip.MustParsePrefix("192.168.64.0/24")},
+		{Name: "crannog-0123abcd-main-1a2b3c4d-net", IPv4Subnet: netip.MustParsePrefix("10.231.0.0/29")},
+		{Name: "starting"},
+	}, networks)
+
+	_, err = parseNetworks([]byte("not json"))
+	assert.Error(t, err)
+	_, err = parseNetworks([]byte(`[{"id": "x", "status": {"ipv4Subnet": "nonsense"}}]`))
+	assert.ErrorContains(t, err, "subnet of network x")
+}
+
+func TestNetworkCommands(t *testing.T) {
+	ctx := context.Background()
+	fakeCLI(t, `[ "$*" = "network list --format json" ] || exit 99; echo '[{"id": "n", "status": {"ipv4Subnet": "10.231.0.8/29"}}]'`)
+	networks, err := CLI{}.Networks(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, []Network{{Name: "n", IPv4Subnet: netip.MustParsePrefix("10.231.0.8/29")}}, networks)
+
+	fakeCLI(t, `[ "$*" = "network create --internal --subnet 10.231.0.8/29 n" ] || exit 99`)
+	assert.NoError(t, CLI{}.CreateNetwork(ctx, "n", netip.MustParsePrefix("10.231.0.8/29")))
+
+	fakeCLI(t, `[ "$*" = "network delete n" ] || exit 99`)
+	assert.NoError(t, CLI{}.DeleteNetwork(ctx, "n"))
+
+	fakeCLI(t, `echo 'Error: IPv4 subnet 10.231.0.8/29 overlaps an existing network' >&2; exit 1`)
+	err = CLI{}.CreateNetwork(ctx, "n", netip.MustParsePrefix("10.231.0.8/29"))
+	assert.ErrorContains(t, err, "overlaps an existing network")
 }

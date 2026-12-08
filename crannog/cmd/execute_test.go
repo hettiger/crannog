@@ -37,7 +37,7 @@ func resetFlags() {
 		sshCmd.Flags().Lookup(c).Changed = false
 	}
 	secretGlobal, secretRepository, secretCrannog, secretAll = false, false, false, false
-	for _, c := range []*cobra.Command{secretSetCmd, secretForgetCmd, secretListCmd} {
+	for _, c := range []*cobra.Command{secretSetCmd, secretUnsetCmd, secretListCmd} {
 		c.Flags().VisitAll(func(f *pflag.Flag) { f.Changed = false })
 	}
 }

@@ -208,7 +208,7 @@ func (f *fixture) existing(branch string, s setup.Setup) *target {
 	_, cfg, err := f.m.loadApproved(tg, hash)
 	require.NoError(f.t, err)
 	f.rt.images[cfg.Proxy.Image] = true
-	f.rt.networks[tg.names.Network] = true
+	f.rt.networks[tg.names.Network] = vmnetSubnet
 	f.rt.volumes[tg.names.WorkVolume] = true
 	f.rt.volumes[tg.names.StateVolume] = true
 	require.NoError(f.t, f.m.createContainers(tg, s, cfg))
@@ -337,7 +337,7 @@ func TestCheckoutRecreatesMissingObjects(t *testing.T) {
 			setup: s,
 			calls: func(tg *target) []string {
 				return []string{
-					"network create " + tg.names.Network,
+					"network create " + tg.names.Network + " 10.231.0.0/29",
 					"volume create " + tg.names.StateVolume,
 					"create " + tg.names.Proxy + " " + proxyImage,
 					"create " + tg.names.Container + " " + s.ImageName(),

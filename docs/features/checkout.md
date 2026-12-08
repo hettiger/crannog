@@ -2,7 +2,7 @@
 
 - **Status:** Implemented
 - **Use cases:** [Let a coding agent work autonomously](../use-cases/autonomous-agent.md)
-- **Decisions:** [0010](../decisions/0010-proxy-address.md), [0013](../decisions/0013-host-file-access.md), [0014](../decisions/0014-host-stays-out-of-guest-writable-directories.md), [0015](../decisions/0015-git-causeway.md), [0016](../decisions/0016-git-author-from-the-host.md), [0019](../decisions/0019-sessions-and-auto-stop.md), [0020](../decisions/0020-readiness-marker.md), [0021](../decisions/0021-crannog-state-on-the-host.md), [0022](../decisions/0022-rebuilds.md), [0023](../decisions/0023-repository-configuration.md), [0024](../decisions/0024-setup-approval.md), [0025](../decisions/0025-configuration-schema.md), [0026](../decisions/0026-presets.md), [0027](../decisions/0027-cli-commands.md), [0029](../decisions/0029-managed-instructions-block.md), [0032](../decisions/0032-ssh-causeway.md), [0033](../decisions/0033-proxy-secrets.md), [0035](../decisions/0035-shared-directory.md)
+- **Decisions:** [0010](../decisions/0010-proxy-address.md), [0013](../decisions/0013-host-file-access.md), [0014](../decisions/0014-host-stays-out-of-guest-writable-directories.md), [0015](../decisions/0015-git-causeway.md), [0016](../decisions/0016-git-author-from-the-host.md), [0019](../decisions/0019-sessions-and-auto-stop.md), [0020](../decisions/0020-readiness-marker.md), [0021](../decisions/0021-crannog-state-on-the-host.md), [0022](../decisions/0022-rebuilds.md), [0023](../decisions/0023-repository-configuration.md), [0024](../decisions/0024-setup-approval.md), [0025](../decisions/0025-configuration-schema.md), [0026](../decisions/0026-presets.md), [0027](../decisions/0027-cli-commands.md), [0029](../decisions/0029-managed-instructions-block.md), [0032](../decisions/0032-ssh-causeway.md), [0033](../decisions/0033-proxy-secrets.md), [0035](../decisions/0035-shared-directory.md), [0036](../decisions/0036-network-subnets.md)
 
 ## Summary
 
@@ -50,7 +50,10 @@ branches.
    asks for approval of content not
    approved before (diff to the most recent approval; presets need none),
    builds the image if missing, pulls the proxy image, generates the CA
-   (ECDSA P-256, valid for 20 years), creates network, volumes, proxy and
+   (ECDSA P-256, valid for 20 years), creates the network with the first
+   free `/29` of the network pool of the
+   [global configuration](config.md)
+   ([ADR 0036](../decisions/0036-network-subnets.md)), volumes, proxy and
    crannog, starts them, adds the remote `crannog-<slug>`, initializes the
    repository at `/work/<host path>` and pushes all branches as `origin/*`,
    all tags and the start branch directly to the crannog URL, ignoring a
@@ -132,7 +135,10 @@ detached session by the next crannog command in the repository.
 The 60-second deadline for the proxy health and the readiness marker
 ([ADR 0020](../decisions/0020-readiness-marker.md)) also ends a probe that
 hangs, and bounds every command crannog runs in the crannog before the
-session (`/etc/hosts`, git author, instruction files, SSH keys) and `container list`.
+session (`/etc/hosts`, git author, instruction files, SSH keys), `container list`
+and the network commands; a network command that times out says to restart
+Apple Containers with `container system stop` and `container system start`
+([ADR 0036](../decisions/0036-network-subnets.md)).
 Building the image, pulling the proxy image, the repository transfer, the
 refresh and the session itself have no timeout. The output of build and pull is shown
 as it happens.

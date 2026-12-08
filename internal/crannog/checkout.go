@@ -188,6 +188,12 @@ func (m *Manager) ensureRunning(t *target, src *source) (bool, error) {
 				return false, errors.Join(err, t.dir.removeAll())
 			}
 		}
+		// Read before the approval, so a broken global configuration
+		// neither asks for one nor waits for the build.
+		pool, err := m.networkPool()
+		if err != nil {
+			return false, errors.Join(err, t.dir.removeAll())
+		}
 		_, hash, err := m.review(t, src, nil, 0, true, false)
 		if err != nil {
 			return false, errors.Join(err, t.dir.removeAll())
@@ -195,7 +201,7 @@ func (m *Manager) ensureRunning(t *target, src *source) (bool, error) {
 		if err := t.dir.WriteBranch(t.branch); err != nil {
 			return false, err
 		}
-		return true, m.create(t, hash)
+		return true, m.create(t, hash, pool)
 	}
 
 	current, err := m.store().Get(hash)
@@ -226,7 +232,7 @@ func (m *Manager) ensureRunning(t *target, src *source) (bool, error) {
 			return false, err
 		}
 	case changeRebuild:
-		return false, m.rebuild(t, next, true)
+		return false, m.rebuild(t, next, o, true)
 	}
 	return false, m.start(t, o.status)
 }

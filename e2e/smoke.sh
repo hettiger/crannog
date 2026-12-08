@@ -11,7 +11,7 @@
 # agent homes, as with any crannog. The secrets section needs the item
 # "crannog keychain" of install.sh in the login keychain and creates
 # ~/.crannog/secrets/crannog-secrets.keychain-db if it is missing; it sets
-# secrets only for its own repository and crannogs and forgets them again.
+# secrets only for its own repository and crannogs and unsets them again.
 # SSH runs with a config of its own that includes ~/.crannog/ssh/config;
 # ~/.ssh is not touched. Crannogs are destroyed afterwards; approved setups
 # and images are kept, as with crannog destroy.
@@ -115,7 +115,7 @@ cleanup() {
     return
   fi
   for b in main feature/smoke; do cn destroy --yes "$b" >/dev/null 2>&1; done
-  cn secret forget smoke-token -r >/dev/null 2>&1
+  cn secret unset smoke-token -r >/dev/null 2>&1
   rm -rf -- "$WORK"
 }
 trap cleanup EXIT
@@ -204,6 +204,12 @@ REMOTE="$(remotes)"
 NAME="crannog-${ID:0:8}-${REMOTE#crannog-}"
 info "remote while running: ${REMOTE:-none}"
 check "remote crannog-<slug> exists while a session runs" ok [ -n "$REMOTE" ]
+# A /29 from the network pool, not one of vmnet's 10 subnets (ADR 0036),
+# still internal: the crannog reaches the internet only through the proxy.
+check "the network has a /29 subnet" ok has "^$NAME-net .*/29\$" container network list
+check "the network is internal (host-only)" ok has '"mode" *: *"hostOnly"' container network inspect "$NAME-net"
+# Negated in the session, so a failing checkout does not pass the check.
+check "no internet without the proxy" ok in_main '! curl --noproxy "*" -sk -m 10 -o /dev/null https://1.1.1.1/'
 check "crannog list: running, 1 session" ok [ "$(status_of main)" = "running 1" ]
 check "second session without a terminal: warning, no question" ok has 'already running' cn checkout -- true
 check "agent commits on main and on a new branch in a worktree" ok in_main \
@@ -438,15 +444,15 @@ if security find-generic-password -s "crannog keychain" -a crannog >/dev/null 2>
   check "secret list <name> shows where" ok has 'smoke-app, main *crannog' cn secret list smoke-token
   check "values are not in the crannog's state on the host" fail \
     grep -rqF crannog-value "$HOME/.crannog/repositories/$ID" "$HOME/.crannog/secrets"
-  check "secret forget -c main" ok has 'now uses smoke-token of' cn secret forget smoke-token -c main
+  check "secret unset -c main" ok has 'now uses smoke-token of' cn secret unset smoke-token -c main
   check "the running proxy is back to the repository's level" ok [ "$(proxy_secret smoke-token)" = repo-value ]
   stop_bg main
   start_bg main
   check "a proxy that starts gets its secrets" ok [ "$(proxy_secret smoke-token)" = repo-value ]
   stop_bg main
   check "a secret of feature/smoke only" ok secret_set feature-value smoke-only -c feature/smoke
-  # Not -g: that could forget a global secret of the user's.
-  check "secret forget of a level without it fails" fail cn secret forget smoke-only -r
+  # Not -g: that could unset a global secret of the user's.
+  check "secret unset of a level without it fails" fail cn secret unset smoke-only -r
 else
   info "skipped: no item \"crannog keychain\" in the login keychain (install.sh adds it)"
 fi
@@ -465,8 +471,8 @@ check "destroy of a missing crannog fails" fail cn destroy --yes main
 check "destroy feature/smoke" ok cn destroy --yes feature/smoke
 check "crannog list empty" ok has 'No crannogs' cn list
 if security find-generic-password -s "crannog keychain" -a crannog >/dev/null 2>&1; then
-  check "destroy forgot the crannog's own secret" fail cn secret list smoke-only
-  check "secret forget -r" ok cn secret forget smoke-token -r
+  check "destroy deleted the crannog's own secret" fail cn secret list smoke-only
+  check "secret unset -r" ok cn secret unset smoke-token -r
   check "nothing of this repository is left" fail cn secret list smoke-token
 fi
 

@@ -36,6 +36,9 @@ const (
 	Agents = "agents"
 	// Cache holds the package caches shared by all crannogs.
 	Cache = "cache"
+	// GlobalConfig is the global configuration, the settings of the
+	// user's Mac for all repositories (ADR 0023).
+	GlobalConfig = "config.yml"
 	// Presets holds the user's presets.
 	Presets = "presets"
 	// SSH holds the files of the SSH causeway shared by all crannogs: the

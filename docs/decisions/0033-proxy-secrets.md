@@ -20,7 +20,7 @@ found by programs that scan for secrets and ends up in backups.
   A crannog uses the most specific one. `iron-proxy.yaml` names a secret
   only by its name, as `/run/secrets/<name>`, so where it comes
   from is each user's choice and never a change to the shared setup.
-- **Commands only:** `crannog secret set`, `forget` and `list`
+- **Commands only:** `crannog secret set`, `unset` and `list`
   ([secret](../features/secret.md)) maintain secrets; there are no files to
   edit. Values are read hidden from the terminal or from a pipe, never
   from arguments, and never shown.
@@ -90,7 +90,7 @@ keychain in Seatbelt without a dialog.
   preset:** a user who relies on the secret cannot start Claude Code in a
   repository without `.crannog/`, short of a preset of their own.
 - **Setting the placeholder only when the secret applies to the
-  crannog:** both kinds of login would work, but setting or forgetting the
+  crannog:** both kinds of login would work, but setting or unsetting the
   secret would change the crannog's environment and need a restart.
 - **Checking that `iron-proxy.yaml` uses a secret:** crannog would have to
   understand iron-proxy's rule format.

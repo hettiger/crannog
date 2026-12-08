@@ -116,6 +116,15 @@ its command ends, or with `crannog stop`, a rebuild or `destroy`.
 The causeway through which code enters a crannog and the agent's results
 (commits, branches) leave it. Every crannog has one.
 
+## Global configuration
+
+Settings of the user's Mac that apply to all repositories, such as the
+[network pool](#network-pool), set with `crannog config`. Unlike a setup,
+it is not versioned and needs no approval.
+
+- **Not to be confused with:** setup, a repository's `.crannog/`
+- **In code:** package `globalconfig`; its file is `home.GlobalConfig`
+
 ## Managed instructions block
 
 The block between `<!-- crannog:begin -->` and `<!-- crannog:end -->` in each
@@ -129,6 +138,15 @@ to the agent; crannog replaces it whenever a session starts.
 ## Mount causeway
 
 An optional causeway that mounts a volume from the host into a crannog.
+
+## Network pool
+
+The private IPv4 range, `network.pool` in the global configuration, from
+which each crannog's network gets a `/29` subnet
+([ADR 0036](decisions/0036-network-subnets.md)).
+
+- **In code:** `globalconfig.NetworkPool`, `globalconfig.Config.NetworkPool`,
+  package `subnet`
 
 ## Preset
 

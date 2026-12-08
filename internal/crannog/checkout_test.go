@@ -40,7 +40,7 @@ func TestCheckoutBuildsRunsAndStops(t *testing.T) {
 	assert.Equal(t, []string{
 		"build " + s.ImageName(),
 		"pull docker.io/ironsh/iron-proxy:0.61.0@sha256:973b7adf44a12ded3b58cf67af35a80a8304d82bef0fb943e6467fe4f4020573",
-		"network create " + tg.names.Network,
+		"network create " + tg.names.Network + " 10.231.0.0/29",
 		"volume create " + tg.names.WorkVolume,
 		"volume create " + tg.names.StateVolume,
 		"create " + tg.names.Proxy + " docker.io/ironsh/iron-proxy:0.61.0@sha256:973b7adf44a12ded3b58cf67af35a80a8304d82bef0fb943e6467fe4f4020573",
@@ -309,7 +309,7 @@ func TestCheckoutRefusesExistingResources(t *testing.T) {
 	stubHelper(t)
 	tg := f.target("main")
 	f.rt.containers[tg.names.Container] = &runtime.Container{Name: tg.names.Container, State: runtime.StateRunning}
-	f.rt.networks[tg.names.Network] = true
+	f.rt.networks[tg.names.Network] = vmnetSubnet
 	f.rt.volumes[tg.names.WorkVolume] = true
 
 	_, err := f.m.Checkout("", []string{"true"})
@@ -366,7 +366,7 @@ func TestCheckoutRemovesAnInterruptedBuild(t *testing.T) {
 		"volume delete " + tg.names.WorkVolume,
 		"volume delete " + tg.names.StateVolume,
 	}, calls[:4], "the remains go first")
-	assert.Equal(t, "network create "+tg.names.Network, calls[4])
+	assert.Equal(t, "network create "+tg.names.Network+" 10.231.0.0/29", calls[4])
 	hash, err := tg.dir.Hash()
 	require.NoError(t, err)
 	assert.NotEmpty(t, hash)
@@ -409,7 +409,7 @@ func TestRemainsOfAnInterruptedBuildWithMissingObjects(t *testing.T) {
 		f.redirectURL(tg)
 		require.NoError(t, tg.dir.mkdirs(proxyDir, caDir))
 		require.NoError(t, tg.dir.WriteBranch("main"))
-		f.rt.networks[tg.names.Network] = true
+		f.rt.networks[tg.names.Network] = vmnetSubnet
 		f.rt.volumes[tg.names.WorkVolume] = true
 		return f, tg
 	}

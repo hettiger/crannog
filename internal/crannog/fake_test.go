@@ -28,14 +28,19 @@ import (
 	"github.com/hettiger/crannog/internal/ui"
 )
 
+// vmnetSubnet is a subnet vmnet picks for an internal network created
+// without one, as crannogs built before ADR 0036 have.
+var vmnetSubnet = netip.MustParsePrefix("192.168.128.0/24")
+
 // fakeRuntime simulates the container CLI.
 type fakeRuntime struct {
 	containers map[string]*runtime.Container
-	networks   map[string]bool
-	volumes    map[string]bool
-	images     map[string]bool
-	specs      map[string]runtime.Spec
-	calls      []string
+	// networks are the networks by name, with their subnets.
+	networks map[string]netip.Prefix
+	volumes  map[string]bool
+	images   map[string]bool
+	specs    map[string]runtime.Spec
+	calls    []string
 	// files are the instruction files in the crannogs, by path.
 	files map[string]string
 	// secrets are the files in the tmpfs for secrets of the proxies, by
@@ -44,6 +49,10 @@ type fakeRuntime struct {
 	// execHook, if set, can fail an Exec in a container, e.g. the proxy's
 	// reload.
 	execHook func(name string, args []string) error
+	// createNetworkHook, if set, runs before CreateNetwork creates a
+	// network and can fail it, e.g. after creating another network with
+	// the same subnet, or hang until the context ends.
+	createNetworkHook func(ctx context.Context, name string, subnet netip.Prefix) error
 	// buildErr, if set, fails Build.
 	buildErr error
 	// detached are the session files of the detached sessions that run.
@@ -53,7 +62,7 @@ type fakeRuntime struct {
 }
 
 func newFakeRuntime() *fakeRuntime {
-	return &fakeRuntime{containers: map[string]*runtime.Container{}, networks: map[string]bool{}, volumes: map[string]bool{}, images: map[string]bool{}, specs: map[string]runtime.Spec{}, files: map[string]string{}, secrets: map[string]map[string]string{}}
+	return &fakeRuntime{containers: map[string]*runtime.Container{}, networks: map[string]netip.Prefix{}, volumes: map[string]bool{}, images: map[string]bool{}, specs: map[string]runtime.Spec{}, files: map[string]string{}, secrets: map[string]map[string]string{}}
 }
 
 func (f *fakeRuntime) record(format string, args ...any) {
@@ -90,25 +99,49 @@ func (f *fakeRuntime) Pull(ref string) error {
 	return nil
 }
 
-func (f *fakeRuntime) Networks(ctx context.Context) ([]string, error) {
-	return slices.Collect(maps.Keys(f.networks)), ctx.Err()
+func (f *fakeRuntime) Networks(ctx context.Context) ([]runtime.Network, error) {
+	var networks []runtime.Network
+	for _, name := range slices.Sorted(maps.Keys(f.networks)) {
+		networks = append(networks, runtime.Network{Name: name, IPv4Subnet: f.networks[name]})
+	}
+	return networks, ctx.Err()
 }
 
 func (f *fakeRuntime) Volumes(ctx context.Context) ([]string, error) {
 	return slices.Collect(maps.Keys(f.volumes)), ctx.Err()
 }
 
-func (f *fakeRuntime) CreateNetwork(name string) error {
-	f.record("network create %s", name)
-	f.networks[name] = true
+func (f *fakeRuntime) CreateNetwork(ctx context.Context, name string, subnet netip.Prefix) error {
+	f.record("network create %s %s", name, subnet)
+	if f.createNetworkHook != nil {
+		if err := f.createNetworkHook(ctx, name, subnet); err != nil {
+			return err
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if _, ok := f.networks[name]; ok {
+		return fmt.Errorf("network %s already exists", name)
+	}
+	// Like the container CLI, which refuses overlapping subnets.
+	for _, other := range slices.Sorted(maps.Keys(f.networks)) {
+		if s := f.networks[other]; s.IsValid() && s.Overlaps(subnet) {
+			return fmt.Errorf("IPv4 subnet %s overlaps an existing network with subnet %s", subnet, s)
+		}
+	}
+	f.networks[name] = subnet
 	return nil
 }
 
-func (f *fakeRuntime) DeleteNetwork(name string) error {
+func (f *fakeRuntime) DeleteNetwork(ctx context.Context, name string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	f.record("network delete %s", name)
 	// Like the container CLI, which does not say that the network is
 	// missing.
-	if !f.networks[name] {
+	if _, ok := f.networks[name]; !ok {
 		return fmt.Errorf("failed to delete one or more networks: [%q]", name)
 	}
 	delete(f.networks, name)

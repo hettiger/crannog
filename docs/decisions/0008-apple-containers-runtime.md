@@ -26,7 +26,8 @@ crannog uses [Apple Containers](https://github.com/apple/container)
 - No compose. Additional services (e.g. a database) run inside the agent's
   container.
 - Egress is enforced by network topology: the agent's container is attached
-  only to an internal (host-only) network per crannog. A proxy container is
+  only to an internal (host-only) network per crannog, with a subnet
+  crannog picks ([ADR 0036](0036-network-subnets.md)). A proxy container is
   attached to that network and to the default network and is the agent's only
   way out.
 

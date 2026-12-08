@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"net/netip"
 	"os"
 	"path"
 	"path/filepath"
@@ -45,8 +46,9 @@ const (
 
 // commandTimeout bounds every command crannog runs itself in a crannog or
 // against the runtime: the readiness probes, the scripts before a session,
-// the destroy check, the proxy reload and container list (ADR 0020). Image
-// builds, pulls, the repository transfer and sessions are not bounded.
+// the destroy check, the proxy reload, container list and the network
+// commands (ADR 0020, ADR 0036). Image builds, pulls, the repository
+// transfer and sessions are not bounded.
 const commandTimeout = 60 * time.Second
 
 // bounded runs f with a context that ends after commandTimeout. It is the
@@ -71,8 +73,9 @@ func (m *Manager) list(prefix string) ([]runtime.Container, error) {
 // failure, it removes everything it created, the host directory included
 // (the image stays). The caller has checked that nothing with the crannog's
 // names existed before (leftovers), so the removal by name deletes nothing
-// else.
-func (m *Manager) create(t *target, hash string) (err error) {
+// else. pool is the network pool, which the caller read before the
+// approval.
+func (m *Manager) create(t *target, hash string, pool netip.Prefix) (err error) {
 	defer func() {
 		if err != nil {
 			if errors.Is(err, ui.ErrInterrupted) {
@@ -112,7 +115,7 @@ func (m *Manager) create(t *target, hash string) (err error) {
 	}
 
 	if err := m.UI.Step("Creating the crannog", "Created the crannog", func(context.Context) error {
-		if err := m.Runtime.CreateNetwork(t.names.Network); err != nil {
+		if err := m.createNetwork(t.names.Network, pool); err != nil {
 			return err
 		}
 		for _, v := range []string{t.names.WorkVolume, t.names.StateVolume} {
@@ -409,11 +412,19 @@ func (m *Manager) stop(t *target) error {
 // that the work volume exists. The new image is built first; a failing
 // build leaves the old containers in place (ADR 0022). With start, the
 // crannog is started afterwards; otherwise it stays stopped until the next
-// session.
-func (m *Manager) rebuild(t *target, hash string, start bool) error {
+// session. o are the crannog's objects as the caller found them.
+func (m *Manager) rebuild(t *target, hash string, o objects, start bool) error {
 	approved, cfg, err := m.loadApproved(t, hash)
 	if err != nil {
 		return err
+	}
+	// Like create, read before the build, so a broken global configuration
+	// does not wait for it, nor end the sessions and delete the containers.
+	var pool netip.Prefix
+	if !o.network {
+		if pool, err = m.networkPool(); err != nil {
+			return err
+		}
 	}
 	if err := m.prepareHost(t, cfg); err != nil {
 		return err
@@ -425,7 +436,7 @@ func (m *Manager) rebuild(t *target, hash string, start bool) error {
 		return err
 	}
 	if err := m.UI.Step("Rebuilding the crannog", "Rebuilt the crannog", func(context.Context) error {
-		return m.replaceContainers(t, hash, approved, cfg)
+		return m.replaceContainers(t, hash, approved, cfg, pool)
 	}); err != nil {
 		return err
 	}
@@ -436,8 +447,9 @@ func (m *Manager) rebuild(t *target, hash string, start bool) error {
 }
 
 // replaceContainers deletes the proxy and the crannog, creates what else
-// is missing and creates both again from the approved setup.
-func (m *Manager) replaceContainers(t *target, hash string, approved setup.Setup, cfg *config.Config) error {
+// is missing and creates both again from the approved setup. pool is the
+// network pool if rebuild read it, the zero Prefix otherwise.
+func (m *Manager) replaceContainers(t *target, hash string, approved setup.Setup, cfg *config.Config, pool netip.Prefix) error {
 	o, err := m.objects(t)
 	if err != nil {
 		return err
@@ -455,7 +467,13 @@ func (m *Manager) replaceContainers(t *target, hash string, approved setup.Setup
 		}
 	}
 	if !o.network {
-		if err := m.Runtime.CreateNetwork(t.names.Network); err != nil {
+		// The network went missing after rebuild looked for it.
+		if !pool.IsValid() {
+			if pool, err = m.networkPool(); err != nil {
+				return err
+			}
+		}
+		if err := m.createNetwork(t.names.Network, pool); err != nil {
 			return err
 		}
 	}
@@ -631,7 +649,7 @@ func (m *Manager) objects(t *target) (objects, error) {
 	}
 	return objects{
 		status:  st,
-		network: slices.Contains(networks, t.names.Network),
+		network: hasNetwork(networks, t.names.Network),
 		work:    slices.Contains(volumes, t.names.WorkVolume),
 		state:   slices.Contains(volumes, t.names.StateVolume),
 	}, nil
@@ -702,7 +720,7 @@ func (m *Manager) remove(t *target) error {
 		errs = append(errs, m.Runtime.Delete(containers...))
 	}
 	if o.network {
-		errs = append(errs, m.Runtime.DeleteNetwork(t.names.Network))
+		errs = append(errs, m.deleteNetwork(t.names.Network))
 	}
 	if o.work {
 		errs = append(errs, m.Runtime.DeleteVolume(t.names.WorkVolume))
