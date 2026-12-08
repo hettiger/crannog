@@ -14,7 +14,7 @@ var (
 )
 
 var checkoutCmd = &cobra.Command{
-	Use:   "checkout [branch] [-- command...]",
+	Use:   "checkout [branch]",
 	Short: "Open a session in the crannog of a branch",
 	Long: `Opens a session in the crannog of a branch, by default the checked-out one.
 
