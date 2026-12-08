@@ -17,7 +17,7 @@ var (
 
 var secretCmd = &cobra.Command{
 	Use:   "secret",
-	Short: "Set, unset and list the secrets the proxy adds to requests",
+	Short: "Manage proxy secrets",
 	Long: `Manages the secrets the proxy of a crannog adds to requests, e.g. a token
 for an API: the agent only sees a placeholder. A secret is set globally, for
 a repository or for a crannog; a crannog uses the most specific one. Its

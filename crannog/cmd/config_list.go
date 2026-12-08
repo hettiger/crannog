@@ -11,7 +11,7 @@ import (
 
 var configListCmd = &cobra.Command{
 	Use:   "list",
-	Short: "List all keys with their values",
+	Short: "List keys and values",
 	Long: `Lists all keys of the global configuration with their values. A key that
 is not set has its default, marked (default).`,
 	Args:              cobra.NoArgs,

@@ -3,7 +3,7 @@ package cmd
 import "github.com/hettiger/crannog/internal/crannog"
 
 var openMySQLCmd = newOpenCommand(crannog.MySQL, schemeHelp{
-	short: "Open the crannog's MySQL server in a database client",
+	short: "Open MySQL in a database client",
 	long: `Opens mysql://root@<address>:3306 of the running crannog of a branch, by
 default the checked-out one, in the database client macOS hands such URLs
 to. --port (-p) changes the port. crannog checks first that something

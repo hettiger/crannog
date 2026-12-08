@@ -12,7 +12,7 @@ var refreshAll bool
 
 var refreshCmd = &cobra.Command{
 	Use:   "refresh [branch]",
-	Short: "Update a running crannog with your branches and tags",
+	Short: "Update crannog with your branches",
 	Long: `Updates the running crannog of a branch, by default the checked-out
 one, with the current state of your repository while its sessions go on. For the agent, it
 is what git fetch origin would be:

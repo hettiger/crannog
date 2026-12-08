@@ -12,7 +12,7 @@ import (
 
 var configCmd = &cobra.Command{
 	Use:   "config",
-	Short: "List, get, set and unset the global configuration",
+	Short: "Manage global configuration",
 	Long: `Manages the global configuration: settings of this Mac for all
 repositories. A key that is not set has its default.
 

@@ -12,7 +12,7 @@ import (
 
 var secretListCmd = &cobra.Command{
 	Use:   "list [name]",
-	Short: "List the secrets, never their values",
+	Short: "List secrets",
 	Long: `Lists the secrets that apply here: global ones, those of the current
 repository and those of the crannog of the checked-out branch, or with
 --crannog (-c) of the crannog of a branch. For each, it shows the level the

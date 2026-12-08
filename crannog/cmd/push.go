@@ -8,7 +8,7 @@ import (
 
 var pushCmd = &cobra.Command{
 	Use:   "push [branch]",
-	Short: "Fast-forward a branch to its crannog and push it",
+	Short: "Merge and push branch",
 	Long: `Does what crannog merge does, then pushes the branch to the branch of the
 same name on its remote. It never pushes with force.
 

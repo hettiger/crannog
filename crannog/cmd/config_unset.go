@@ -8,7 +8,7 @@ import (
 
 var configUnsetCmd = &cobra.Command{
 	Use:   "unset <key>",
-	Short: "Unset a key, so that it has its default",
+	Short: "Reset a key to its default",
 	Long: `Unsets a key of the global configuration, so that it has its default. A
 key that is not set is no error.`,
 	Example:           `  crannog config unset network.pool`,

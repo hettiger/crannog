@@ -11,7 +11,7 @@ import (
 
 var presetListCmd = &cobra.Command{
 	Use:               "list",
-	Short:             "List all presets, bundled and user",
+	Short:             "List presets",
 	Args:              cobra.NoArgs,
 	ValidArgsFunction: cobra.NoFileCompletions,
 	RunE: func(cmd *cobra.Command, args []string) error {

@@ -19,7 +19,7 @@ var (
 
 var sshCmd = &cobra.Command{
 	Use:   "ssh [branch]",
-	Short: "Open an SSH shell in the crannog of a branch",
+	Short: "Open SSH shell in crannog of a branch",
 	Long: `Connects with ssh to the crannog of a branch, by default the checked-out
 one, and opens the agent's login shell in the repository, or runs the
 command after -- there, like a session.

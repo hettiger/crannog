@@ -3,7 +3,7 @@ package cmd
 import "github.com/hettiger/crannog/internal/crannog"
 
 var openPostgresCmd = newOpenCommand(crannog.Postgres, schemeHelp{
-	short: "Open the crannog's PostgreSQL server in a database client",
+	short: "Open PostgreSQL in a database client",
 	long: `Opens postgres://postgres@<address>:5432 of the running crannog of a
 branch, by default the checked-out one, in the database client macOS hands
 such URLs to. --port (-p) changes the port. crannog checks first that

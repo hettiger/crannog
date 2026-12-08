@@ -8,7 +8,7 @@ import (
 
 var mergeCmd = &cobra.Command{
 	Use:   "merge [branch]",
-	Short: "Fast-forward a branch to its crannog",
+	Short: "Fast-forward branch to its crannog",
 	Long: `Fetches the branches of the running crannog of a branch, by default the
 checked-out one, and fast-forwards the branch to the crannog's branch of
 the same name. It never creates a merge commit: if the branches have
