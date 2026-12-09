@@ -10,7 +10,7 @@ var applyYes bool
 
 var applyCmd = &cobra.Command{
 	Use:   "apply [branch]",
-	Short: "Apply .crannog/ changes",
+	Short: "Apply .crannog/ setup changes",
 	Long: `Applies changes to .crannog/, and to the variables it reads from your
 environment, to the crannog of a branch, by default the checked-out one,
 without opening a session.
