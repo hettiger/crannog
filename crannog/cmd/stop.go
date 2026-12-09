@@ -8,7 +8,7 @@ import (
 
 var stopCmd = &cobra.Command{
 	Use:   "stop [branch]",
-	Short: "Stop crannog of a branch",
+	Short: "Stop the crannog of a branch",
 	Long: `Stops the crannog of a branch, by default the checked-out one: ends its
 sessions, detached ones included, then stops the crannog and its proxy and
 removes its remote. Nothing is deleted; the next crannog checkout starts

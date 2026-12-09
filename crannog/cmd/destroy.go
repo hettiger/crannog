@@ -10,7 +10,7 @@ var destroyYes bool
 
 var destroyCmd = &cobra.Command{
 	Use:   "destroy [branch]",
-	Short: "Destroy crannog of a branch",
+	Short: "Destroy the crannog of a branch",
 	Long: `Destroys the crannog of a branch, by default the checked-out one: its
 containers, network, volumes, remote and state on the host. The image stays.
 
