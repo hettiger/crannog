@@ -6,7 +6,7 @@ import (
 
 var presetCmd = &cobra.Command{
 	Use:   "preset",
-	Short: "Manage presets for .crannog/",
+	Short: "Manage presets",
 	Long: `Presets are named templates for a repository's .crannog/. crannog ships the
 preset default and uses it for repositories without .crannog/. Your own
 presets live in ~/.crannog/presets/<name>/ and replace a bundled preset of

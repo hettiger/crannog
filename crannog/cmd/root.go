@@ -19,9 +19,7 @@ var rootCmd = &cobra.Command{
 	Short: "Let coding agents work autonomously in sandboxes",
 	Long: `crannog lets coding agents work autonomously in sandboxes.
 
-Like its namesake, an island dwelling in a lake, a crannog is isolated from
-its surroundings. The only ways in and out are causeways you control:
-git, a network proxy and, optionally, volume mounts.`,
+Like its namesake, an island dwelling in a lake, a crannog is isolated from its surroundings. The only ways in and out are causeways you control: git, a network proxy and, optionally, volume mounts.`,
 	SilenceUsage:      true,
 	SilenceErrors:     true,
 	CompletionOptions: cobra.CompletionOptions{HiddenDefaultCmd: true},

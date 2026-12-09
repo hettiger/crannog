@@ -8,7 +8,7 @@ import (
 
 var openCmd = &cobra.Command{
 	Use:   "open",
-	Short: "Open the running crannog of a branch in the browser, Zed or a database client",
+	Short: "Open crannog URL in an app",
 	Long: `Opens a URL of the running crannog of a branch, by default the checked-out
 one, in its app on your Mac. The scheme of the URL is the command: https
 and http open a server in the crannog in the browser, zed the repository

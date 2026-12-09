@@ -11,7 +11,7 @@ import (
 
 var urlCmd = &cobra.Command{
 	Use:   "url",
-	Short: "Print the URL crannog open opens, for scripts",
+	Short: "Print crannog URLs for scripts",
 	Long: `Prints the URL that crannog open opens for the crannog of a branch, by
 default the checked-out one, to stdout, for pipes and subshells. The
 scheme of the URL is the command, as for crannog open. --copy (-c) also

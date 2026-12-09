@@ -3,7 +3,7 @@ package cmd
 import "github.com/hettiger/crannog/internal/crannog"
 
 var urlHTTPSCmd = newURLCommand(crannog.HTTPS, schemeHelp{
-	short: "Print https://<address> of the crannog",
+	short: "Print https://<address>",
 	long: `Prints https://<address> of the running crannog of a branch, by default the
 checked-out one: the crannog's address on its network, which the Mac
 reaches. --port (-p) adds a port, --copy (-c) also copies the URL to the

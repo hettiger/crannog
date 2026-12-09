@@ -12,7 +12,7 @@ import (
 
 var listCmd = &cobra.Command{
 	Use:   "list",
-	Short: "List the repository's crannogs",
+	Short: "List the crannogs of this repository",
 	Long: `Lists the crannogs of the current repository: start branch, status
 and running sessions.`,
 	Args:              cobra.NoArgs,
