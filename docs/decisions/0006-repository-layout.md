@@ -5,9 +5,11 @@
 
 ## Context
 
-crannog ships two binaries: `crannog` and the git remote helper
+crannog ships three binaries: `crannog`, the git remote helper
 `git-remote-crannog` ([ADR 0015](0015-git-causeway.md)), which git finds by
-its name in `PATH`. More products, e.g. a macOS menu bar app, may follow.
+its name in `PATH`, and `crannog-macos`
+([ADR 0038](0038-crannog-macos.md)), which crannog runs for what needs a
+framework of macOS. More products, e.g. a macOS menu bar app, may follow.
 The number of Cobra commands grows, and the end-to-end test needs Apple
 Containers, which unit tests do not.
 
@@ -21,6 +23,7 @@ Containers, which unit tests do not.
   crannog/main.go       # package main: calls cmd.Execute()
   crannog/cmd/          # package cmd: Cobra commands, one file per command
   git-remote-crannog/   # package main: the git remote helper
+  crannog-macos/        # package main: macOS frameworks through cgo
   internal/             # packages shared by the binaries
   e2e/                  # end-to-end smoke test
   ```
@@ -31,14 +34,17 @@ Containers, which unit tests do not.
   defaulting to `dev`. The helper has no version.
 - **Installing:** `install.sh` in the module's root, run with
   `curl ... | bash`: `go install github.com/hettiger/crannog/...@latest`
-  installs both binaries, symlinks in `/usr/local/bin` make them visible
-  to git clients without the shell's `PATH`, it installs the man page in
+  installs the binaries, with cgo; symlinks in `/usr/local/bin` make
+  `crannog` and `git-remote-crannog` visible to git clients without the
+  shell's `PATH`, it installs the man page in
   `/usr/local/share/man/man1`, and it does what crannog
   cannot do in Seatbelt ([ADR 0030](0030-seatbelt.md)), such as adding an
   item to the login keychain. Go is required, `GOPATH/bin` in `PATH` is
   not. `make install` runs it with `--local`, which installs the checkout
-  with `go install ./...` instead. `make build` builds both into `dist/` for macOS on Apple Silicon
-  ([ADR 0008](0008-apple-containers-runtime.md)).
+  with `go install ./...` instead. `make build` builds the binaries into
+  `dist/` for macOS on Apple Silicon
+  ([ADR 0008](0008-apple-containers-runtime.md)); on other systems it
+  leaves out `crannog-macos`, which needs cgo.
 - **End-to-end test:** `e2e/smoke.sh` runs on a Mac with Apple Containers
   against the real `~/.crannog` and removes the state of its temporary
   repository afterwards.
@@ -74,6 +80,6 @@ Containers, which unit tests do not.
   binary is installed with its directory, e.g.
   `github.com/hettiger/crannog/crannog@latest`.
 - Products in other languages get their own top-level directory.
-- One `go.mod` lists the dependencies of both binaries.
+- One `go.mod` lists the dependencies of all binaries.
 - The smoke test leaves the user's agent homes and approved setups as any
   crannog would.

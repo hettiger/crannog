@@ -5,9 +5,17 @@ LDFLAGS := -X github.com/hettiger/crannog/crannog/cmd.version=$(VERSION)
 
 all: check build
 
-# crannog runs on macOS on Apple Silicon only (ADR 0008).
+# crannog runs on macOS on Apple Silicon only (ADR 0008). crannog-macos
+# needs cgo, which does not cross-compile (ADR 0038): other systems build
+# the other binaries only.
+ifeq ($(shell uname -s),Darwin)
+BUILD := CGO_ENABLED=1 GOOS=darwin GOARCH=arm64 go build -ldflags "$(LDFLAGS)" -o dist/ ./...
+else
+BUILD := GOOS=darwin GOARCH=arm64 go build -ldflags "$(LDFLAGS)" -o dist/ ./crannog ./git-remote-crannog
+endif
+
 build:
-	GOOS=darwin GOARCH=arm64 go build -ldflags "$(LDFLAGS)" -o dist/ ./...
+	$(BUILD)
 
 # Installs this checkout with install.sh. INSTALL_FLAGS= installs the latest
 # release instead.

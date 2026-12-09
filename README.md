@@ -29,14 +29,16 @@ prompts: the crannog is the security boundary.
 
 ## Installation
 
-Requires [Go](https://go.dev/dl/).
+Requires [Go](https://go.dev/dl/) and the Xcode Command Line Tools
+(`xcode-select --install`).
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/hettiger/crannog/main/install.sh | bash
 ```
 
-This installs `crannog` and the git remote helper `git-remote-crannog`
-with `go install` and links both into `/usr/local/bin`, so that git
+This installs `crannog`, the git remote helper `git-remote-crannog` and
+`crannog-macos`, which reads the clipboard for `crannog paste`, with
+`go install`, and links the first two into `/usr/local/bin`, so that git
 clients that do not load your shell's `PATH`, such as GUI apps, find the
 helper, and installs the man page (`man crannog`). If `/usr/local/bin`
 or the man directory is not writable for you, it asks to use `sudo`, or
@@ -44,7 +46,7 @@ prints the commands. It also adds one item,
 "crannog keychain", to your login keychain: the password of crannog's own
 keychain for secrets. Run it again to update. From a checkout,
 `make install` does the same with the checkout's code, and `make build`
-builds both binaries into `dist/`.
+builds the binaries into `dist/` (on Linux without `crannog-macos`).
 
 For a shorter name, add `alias cg=crannog` to your `~/.zshrc`; completion
 works for the alias too.

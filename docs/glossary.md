@@ -64,7 +64,7 @@ directory; users never type it.
 
 A connection between the host and a crannog, configured and controlled by the
 user. Causeways are the only way into and out of a crannog. Kinds: git
-causeway, proxy causeway, mount causeway, SSH causeway.
+causeway, proxy causeway, mount causeway, SSH causeway, paste causeway.
 
 - **Not to be confused with:** bridge (not used as a term)
 
@@ -147,6 +147,15 @@ which each crannog's network gets a `/29` subnet
 
 - **In code:** `globalconfig.NetworkPool`, `globalconfig.Config.NetworkPool`,
   package `subnet`
+
+## Paste causeway
+
+The causeway that copies files, folders or an image from the Mac's
+clipboard into a running crannog when the user runs `crannog paste`. One
+way only: nothing passes from the crannog to the host.
+
+- **In code:** `crannog paste` (`Manager.Paste`), `pasteScript`,
+  `crannog-macos pasteboard read` (package `macos`), package `tar`
 
 ## Preset
 

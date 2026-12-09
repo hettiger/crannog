@@ -26,7 +26,10 @@ should be able to read one file per program instead, as with package
   `internal/git/git.go`, `container` in `internal/runtime/runtime.go`,
   `ssh` in `internal/openssh/openssh.go`, `open` in `internal/open/open.go`,
   `pbcopy` in `internal/pbcopy/pbcopy.go`, `security` in
-  `internal/keychain/keychain.go`, `sandbox-exec` in `internal/seatbelt/seatbelt_darwin.go`. The one network
+  `internal/keychain/keychain.go`, `sandbox-exec` in `internal/seatbelt/seatbelt_darwin.go`,
+  `crannog-macos` in `internal/macos/macos.go`
+  ([ADR 0038](0038-crannog-macos.md)), `tar` in `internal/tar/tar.go`
+  ([ADR 0037](0037-paste-causeway.md)). The one network
   connection crannog opens itself, the check of `crannog open` that a
   server in a crannog answers, is in `internal/tcpcheck/tcpcheck.go`.
 - These packages offer one function per operation. None takes free
@@ -61,8 +64,10 @@ should be able to read one file per program instead, as with package
 - In tests, package `runtime` refuses a `container` that is not below the
   temporary directory, so tests run a fake and never reach the user's
   containers, images and volumes. Package `openssh` does the same for
-  `ssh`, which would connect to the user's hosts, and package `open` for
-  `open`, which would open windows.
+  `ssh`, which would connect to the user's hosts, package `open` for
+  `open`, which would open windows, and packages `pbcopy`, `macos` and
+  `tar` for the programs that would change the clipboard, read it, or
+  read the user's files.
 
 ## Alternatives
 

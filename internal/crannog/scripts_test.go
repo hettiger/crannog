@@ -1,6 +1,8 @@
 package crannog
 
 import (
+	archivetar "archive/tar"
+	"bytes"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -189,4 +191,54 @@ func TestSecretScripts(t *testing.T) {
 	entries, err = fs.ReadDir(r.FS(), ".")
 	require.NoError(t, err)
 	assert.Empty(t, entries)
+}
+
+// pasteArchive returns a tar archive with a file in a folder, a symlink
+// and an image.
+func pasteArchive(t *testing.T) []byte {
+	t.Helper()
+	var b bytes.Buffer
+	w := archivetar.NewWriter(&b)
+	for _, h := range []*archivetar.Header{
+		{Name: "./examples/", Typeflag: archivetar.TypeDir, Mode: 0o755},
+		{Name: "./examples/a b.md", Typeflag: archivetar.TypeReg, Mode: 0o644, Size: 5},
+		{Name: "./examples/link", Typeflag: archivetar.TypeSymlink, Linkname: "/Users/a/secret"},
+		{Name: "./clipboard.png", Typeflag: archivetar.TypeReg, Mode: 0o644, Size: 3},
+	} {
+		require.NoError(t, w.WriteHeader(h))
+		if h.Size > 0 {
+			_, err := w.Write([]byte("hello"[:h.Size]))
+			require.NoError(t, err)
+		}
+	}
+	require.NoError(t, w.Close())
+	return b.Bytes()
+}
+
+// The paste script unpacks into a new directory per paste and prints it.
+func TestPasteScript(t *testing.T) {
+	base := filepath.Join(t.TempDir(), "crannog-paste")
+	archive := pasteArchive(t)
+	run := func() string {
+		out, err := runSSHScript(t, pasteScript, string(archive), []string{"PATH=" + os.Getenv("PATH")}, base, "2026-12-09-143210")
+		require.NoError(t, err, out)
+		return out
+	}
+
+	assert.Equal(t, base+"/2026-12-09-143210\n", run())
+	r := testfs.Root(t, base)
+	assert.Equal(t, "hello", testfs.ReadFile(t, r, "2026-12-09-143210/examples/a b.md"))
+	assert.Equal(t, "hel", testfs.ReadFile(t, r, "2026-12-09-143210/clipboard.png"))
+	link, err := r.Readlink("2026-12-09-143210/examples/link")
+	require.NoError(t, err)
+	assert.Equal(t, "/Users/a/secret", link, "a symlink stays a symlink")
+
+	assert.Equal(t, base+"/2026-12-09-143210-2\n", run(), "a second paste in the same second")
+	assert.Equal(t, base+"/2026-12-09-143210-3\n", run())
+}
+
+func TestPasteScriptWithoutTar(t *testing.T) {
+	out, err := runSSHScript(t, pasteScript, "", []string{"PATH=" + t.TempDir()}, t.TempDir(), "x")
+	assert.Error(t, err)
+	assert.Equal(t, "the crannog's image has no tar\n", out)
 }

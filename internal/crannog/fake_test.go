@@ -59,6 +59,8 @@ type fakeRuntime struct {
 	detached []*os.File
 	// detachErr, if set, fails Detach.
 	detachErr error
+	// pasted is the archive the last paste sent, by container.
+	pasted map[string]string
 }
 
 func newFakeRuntime() *fakeRuntime {
@@ -212,6 +214,17 @@ func (f *fakeRuntime) Exec(ctx context.Context, name string, o runtime.ExecOptio
 		if err := f.execHook(name, args); err != nil {
 			return nil, err
 		}
+	}
+	if len(args) == 6 && args[2] == pasteScript {
+		if o.User != AgentUser {
+			return nil, fmt.Errorf("a paste must unpack as %s, not %q", AgentUser, o.User)
+		}
+		data, err := io.ReadAll(o.Stdin)
+		if f.pasted == nil {
+			f.pasted = map[string]string{}
+		}
+		f.pasted[name] = string(data)
+		return []byte(args[4] + "/" + args[5] + "\n"), err
 	}
 	if len(args) == 5 && args[2] == readInstructionsScript {
 		return []byte(f.files[args[4]]), nil

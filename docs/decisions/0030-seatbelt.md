@@ -13,12 +13,12 @@ to rely on one small, fixed list of places crannog can write to.
 
 ## Decision
 
-- `crannog` and `git-remote-crannog` confine themselves with Seatbelt, the
+- `crannog`, `git-remote-crannog` and `crannog-macos` confine themselves with Seatbelt, the
   macOS sandbox, before anything else runs: `main` replaces the process
   with `/usr/bin/sandbox-exec`, which runs the same binary with the same
   arguments. The kernel enforces the profile for the process and
   everything it runs, and it cannot be left.
-- Both binaries share one profile and the code that enters it, package
+- The binaries share one profile and the code that enters it, package
   `seatbelt`. The profile allows everything except writing files. Writes
   are allowed only in:
   - the anchors `~/.crannog` and the user's temporary directory

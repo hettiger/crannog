@@ -42,6 +42,8 @@ var allowedFileAccess = map[string]string{
 	// Read-only checks outside the anchors.
 	"internal/crannog/lifecycle.go os.Stat": "checks that approved mount sources exist",
 	"internal/crannog/secrets.go os.Stat":   "checks that a repository with secrets still exists",
+	// crannog-macos next to crannog (ADR 0038).
+	"internal/macos/macos.go filepath.EvalSymlinks": "resolves crannog's symlink in /usr/local/bin to find crannog-macos next to it",
 }
 
 // Every file system access by path outside of package hostfs is one of

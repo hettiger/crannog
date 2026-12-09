@@ -2,11 +2,11 @@
 
 - **Status:** Implemented
 - **Use cases:** [autonomous-agent](../use-cases/autonomous-agent.md)
-- **Decisions:** [0006](../decisions/0006-repository-layout.md), [0030](../decisions/0030-seatbelt.md), [0033](../decisions/0033-proxy-secrets.md)
+- **Decisions:** [0006](../decisions/0006-repository-layout.md), [0030](../decisions/0030-seatbelt.md), [0033](../decisions/0033-proxy-secrets.md), [0038](../decisions/0038-crannog-macos.md)
 
 ## Summary
 
-`install.sh` installs or updates crannog: the binaries, their symlinks in
+`install.sh` installs or updates crannog: the binaries, symlinks in
 `/usr/local/bin`, its man page, and what crannog cannot set up itself in
 Seatbelt.
 
@@ -28,18 +28,24 @@ make install          # ./install.sh --local
 
 1. Fails on an unknown argument, and with `--local` unless the script is a
    file in a checkout of crannog (not piped into `bash`). Fails unless it
-   runs on macOS on Apple Silicon with `go` in `PATH`.
+   runs on macOS on Apple Silicon with `go` in `PATH`, and unless the
+   Xcode Command Line Tools are installed (`xcode-select -p`), pointing
+   to `xcode-select --install`: `crannog-macos` is built with cgo, which
+   needs their C compiler.
 2. Runs `go install github.com/hettiger/crannog/...@latest`; with
    `--local`, `go install ./...` in the script's checkout, with the version
-   from `git describe` like `make build`. The binaries land in `GOBIN`, or
-   `bin` of the first `GOPATH` entry; neither has to be in `PATH`.
+   from `git describe` like `make build`; both with `CGO_ENABLED=1`. The
+   binaries `crannog`, `git-remote-crannog` and `crannog-macos` land in
+   `GOBIN`, or `bin` of the first `GOPATH` entry; neither has to be in
+   `PATH`, and it fails if one is missing afterwards.
 3. Adds the generic password "crannog keychain" (account `crannog`) with a
    random value to the login keychain, unless it exists: the password of
    crannog's own keychain for secrets. Seatbelt leaves the login keychain
    read-only for crannog. The value goes through the stdin of
    `security -i`, never through arguments.
 4. Links `crannog` and `git-remote-crannog` into `/usr/local/bin`, so that
-   git clients without the shell's `PATH` (GUI apps) find the helper:
+   git clients without the shell's `PATH` (GUI apps) find the helper;
+   crannog finds `crannog-macos` next to itself, through its link:
    - a link that already points to the installed binary stays;
    - a symlink to a binary of the same name elsewhere is replaced;
    - any other file there stops the script with a message;

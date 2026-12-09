@@ -10,7 +10,8 @@
 #
 # 1. go install github.com/hettiger/crannog/...@latest, or with --local
 #    go install ./... in the checkout of this script, with the version from
-#    git describe like make build
+#    git describe like make build. With cgo, for crannog-macos, so it needs
+#    the Xcode Command Line Tools, which are checked first.
 # 2. The item "crannog keychain" in the login keychain, if it is missing: the
 #    password of crannog's keychain for secrets. crannog runs in Seatbelt,
 #    which leaves the login keychain read-only, so this step happens here.
@@ -28,7 +29,10 @@ set -eu
 
 BIN_DIR="/usr/local/bin"
 MAN_DIR="/usr/local/share/man/man1"
+# BINARIES are linked into BIN_DIR; crannog finds crannog-macos next to
+# itself.
 BINARIES="crannog git-remote-crannog"
+INSTALLED="$BINARIES crannog-macos"
 KEYCHAIN_SERVICE="crannog keychain"
 KEYCHAIN_ACCOUNT="crannog"
 LOGIN_KEYCHAIN="$HOME/Library/Keychains/login.keychain-db"
@@ -90,13 +94,13 @@ install_binaries() {
   if [ -n "$LOCAL_DIR" ]; then
     say "Installing crannog from $LOCAL_DIR with go install ..."
     version="$(git -C "$LOCAL_DIR" describe --tags --always --dirty 2>/dev/null || echo dev)"
-    (cd "$LOCAL_DIR" && go install -ldflags "-X $MODULE/crannog/cmd.version=$version" ./...)
+    (cd "$LOCAL_DIR" && CGO_ENABLED=1 go install -ldflags "-X $MODULE/crannog/cmd.version=$version" ./...)
   else
     say "Installing crannog with go install ..."
-    go install "$MODULE/...@latest"
+    CGO_ENABLED=1 go install "$MODULE/...@latest"
   fi
   GO_BIN="$(go_bin_dir)"
-  for b in $BINARIES; do
+  for b in $INSTALLED; do
     [ -x "$GO_BIN/$b" ] || fail "$GO_BIN/$b is missing after go install"
   done
   say "Installed $("$GO_BIN/crannog" --version 2>/dev/null || echo crannog) in $GO_BIN"
@@ -213,6 +217,9 @@ main() {
   [ "$(uname -s)" = "Darwin" ] && [ "$(uname -m)" = "arm64" ] \
     || fail "crannog runs on macOS on Apple Silicon only"
   command -v go >/dev/null 2>&1 || fail "go is missing: install Go from https://go.dev/dl/ and run this again"
+  # crannog-macos is built with cgo, which needs their C compiler.
+  xcode-select -p >/dev/null 2>&1 \
+    || fail "the Xcode Command Line Tools are missing: install them with xcode-select --install and run this again"
 
   install_binaries
   # The item first: the links may stop at a file that is in the way.
