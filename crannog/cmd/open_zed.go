@@ -3,7 +3,7 @@ package cmd
 import "github.com/hettiger/crannog/internal/crannog"
 
 var openZedCmd = newOpenCommand(crannog.Zed, schemeHelp{
-	short: "Open repository in Zed",
+	short: "Open the repository in Zed",
 	long: `Opens the repository in the running crannog of a branch, by default the
 checked-out one, in Zed, as a remote project over SSH
 (zed://ssh/<host><path>). crannog checks first, as crannog ssh does, that
