@@ -51,7 +51,7 @@ current state ([ADR 0004](0004-knowledge-base.md)). New ADRs use
 
 | ADR | Decides |
 | --- | ------- |
-| [0037](0037-paste-causeway.md) Paste causeway | `crannog paste` copies the files, else the image, on the Mac's clipboard into a running crannog with `tar` over `container exec`, to `/tmp/crannog-paste/<timestamp>`, and puts the escaped paths on the clipboard; no Ctrl+V in the agent |
+| [0037](0037-paste-causeway.md) Paste causeway | `crannog paste` copies the files, else the image, on the Mac's clipboard into a running crannog with `tar` over `container exec`, to `/tmp/crannog-paste/<uuid>` (UUID v7), and puts the escaped paths on the clipboard; no Ctrl+V in the agent |
 | [0038](0038-crannog-macos.md) crannog-macos | A generic binary with cgo for macOS frameworks, one subcommand per task (reading the pasteboard); next to crannog; needs the Xcode Command Line Tools; not on Linux |
 
 ## Crannogs

@@ -24,7 +24,7 @@ A screenshot, step by step:
 
 1. Copy a screenshot to the clipboard (Cmd+Ctrl+Shift+4).
 2. `crannog paste` prints
-   `/tmp/crannog-paste/2026-12-09-143210/clipboard.png` and puts it on
+   `/tmp/crannog-paste/019b0a6e-5c1f-7d3a-9e42-6b8f2c1d4e57/clipboard.png` and puts it on
    the clipboard.
 3. Cmd+V in the agent's session pastes the path; the agent attaches the
    image.
@@ -56,11 +56,10 @@ them at once.
    symlinks stay symlinks. An image is written there first, as
    `clipboard.png`.
 5. Unpacks them in the crannog as the agent user, through
-   `container exec`, into a new directory
-   `/tmp/crannog-paste/<timestamp>` (`2026-12-09-143210`; `-2`, `-3`, …
-   appended if it exists). A crannog's image without `tar` fails with a
-   message.
-   Without a timeout: large folders take their time.
+   `container exec`, into a new directory `/tmp/crannog-paste/<uuid>`,
+   named with a new UUID of version 7, which sorts by time. A crannog's
+   image without `tar` fails with a message. Without a timeout: large
+   folders take their time.
 6. Prints the paths of the items in the crannog to stdout and puts them
    on the clipboard with `pbcopy`: separated by spaces, every character
    outside letters, digits and `-_./=:@%+,` escaped with `\`, as a

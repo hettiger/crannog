@@ -215,30 +215,28 @@ func pasteArchive(t *testing.T) []byte {
 	return b.Bytes()
 }
 
-// The paste script unpacks into a new directory per paste and prints it.
+// The paste script unpacks into the paste's new directory.
 func TestPasteScript(t *testing.T) {
 	base := filepath.Join(t.TempDir(), "crannog-paste")
-	archive := pasteArchive(t)
-	run := func() string {
-		out, err := runSSHScript(t, pasteScript, string(archive), []string{"PATH=" + os.Getenv("PATH")}, base, "2026-12-09-143210")
-		require.NoError(t, err, out)
-		return out
-	}
-
-	assert.Equal(t, base+"/2026-12-09-143210\n", run())
+	archive := string(pasteArchive(t))
+	env := []string{"PATH=" + os.Getenv("PATH")}
+	out, err := runSSHScript(t, pasteScript, archive, env, base+"/a")
+	require.NoError(t, err, out)
+	assert.Empty(t, out)
 	r := testfs.Root(t, base)
-	assert.Equal(t, "hello", testfs.ReadFile(t, r, "2026-12-09-143210/examples/a b.md"))
-	assert.Equal(t, "hel", testfs.ReadFile(t, r, "2026-12-09-143210/clipboard.png"))
-	link, err := r.Readlink("2026-12-09-143210/examples/link")
+	assert.Equal(t, "hello", testfs.ReadFile(t, r, "a/examples/a b.md"))
+	assert.Equal(t, "hel", testfs.ReadFile(t, r, "a/clipboard.png"))
+	link, err := r.Readlink("a/examples/link")
 	require.NoError(t, err)
 	assert.Equal(t, "/Users/a/secret", link, "a symlink stays a symlink")
 
-	assert.Equal(t, base+"/2026-12-09-143210-2\n", run(), "a second paste in the same second")
-	assert.Equal(t, base+"/2026-12-09-143210-3\n", run())
+	out, err = runSSHScript(t, pasteScript, archive, env, base+"/a")
+	assert.Error(t, err, "a paste never unpacks into an existing directory")
+	assert.Contains(t, out, "File exists")
 }
 
 func TestPasteScriptWithoutTar(t *testing.T) {
-	out, err := runSSHScript(t, pasteScript, "", []string{"PATH=" + t.TempDir()}, t.TempDir(), "x")
+	out, err := runSSHScript(t, pasteScript, "", []string{"PATH=" + t.TempDir()}, t.TempDir()+"/a")
 	assert.Error(t, err)
 	assert.Equal(t, "the crannog's image has no tar\n", out)
 }

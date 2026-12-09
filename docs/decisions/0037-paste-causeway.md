@@ -34,9 +34,11 @@ it reads and writes on the host only below its anchors
   touched only once everything is packed. Symlinks stay symlinks, and no
   macOS metadata (`._*` files, extended attributes) is packed.
 - **Where:** each paste gets a directory of its own,
-  `/tmp/crannog-paste/<timestamp>`, the items in it under their own
-  names. It is gone when the crannog stops; there is nothing to clean
-  up.
+  `/tmp/crannog-paste/<uuid>`, named by the host with a new UUID of
+  version 7, the items in it under their own names. The name is new for
+  every paste and sorts by time, as the session files do
+  ([ADR 0019](0019-sessions-and-auto-stop.md)). The directory is gone
+  when the crannog stops; there is nothing to clean up.
 - **Back to the user:** crannog replaces the clipboard with the paths of
   the items in the crannog and prints them, separated by spaces and with
   special characters escaped by `\`, as a terminal inserts dropped
@@ -65,6 +67,8 @@ it reads and writes on the host only below its anchors
 - **A persistent location, e.g. in `/state`:** pastes would pile up and
   need cleaning up; the agent reads a pasted file right away.
 - **A confirmation before large pastes:** the user chose the files.
+- **A timestamp as the directory's name:** two pastes in the same second
+  need a suffix, which the crannog has to find by trying names.
 
 ## Consequences
 

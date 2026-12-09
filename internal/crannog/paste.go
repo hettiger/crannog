@@ -9,8 +9,8 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
-	"time"
 	"unicode"
+	"uuid"
 
 	"github.com/hettiger/crannog/internal/hostfs"
 	"github.com/hettiger/crannog/internal/macos"
@@ -39,17 +39,12 @@ const (
 	pasteDir = "/tmp/crannog-paste"
 	// pastedImage is the name of an image from the clipboard.
 	pastedImage = "clipboard.png"
-	// pasteStamp formats the name of a paste's directory.
-	pasteStamp = "2006-01-02-150405"
 )
 
-// pasteScript unpacks the archive on stdin into a new directory for the
-// paste, $1/$2 or, if that exists, $1/$2-2 and so on, and prints it.
+// pasteScript unpacks the archive on stdin into the paste's directory $1,
+// which it creates: it must not exist yet.
 const pasteScript = `command -v tar >/dev/null 2>&1 || { echo "the crannog's image has no tar" >&2; exit 1; }
-mkdir -p "$1" || exit 1
-dir=$1/$2 n=1
-while [ -e "$dir" ] || [ -L "$dir" ]; do n=$((n + 1)); dir=$1/$2-$n; done
-mkdir "$dir" && cd "$dir" && tar -x -f - && printf '%s\n' "$dir"`
+mkdir -p "${1%/*}" && mkdir "$1" && cd "$1" && tar -x -f -`
 
 // Pasted is what crannog paste copied into a crannog.
 type Pasted struct {
@@ -182,19 +177,16 @@ func (m *Manager) paste(ctx context.Context, t *target, items []tar.Item, png []
 	if _, err := archive.Seek(0, io.SeekStart); err != nil {
 		return "", err
 	}
+	// A UUID of version 7 is new for every paste and sorts by time.
+	dir := path.Join(pasteDir, uuid.NewV7().String())
 	// Without a timeout: a large folder takes its time.
-	stamp := time.Now().Format(pasteStamp)
-	out, err := m.Runtime.Exec(ctx, t.names.Container, runtime.ExecOptions{User: AgentUser, Stdin: archive}, "sh", "-c", pasteScript, "sh", pasteDir, stamp)
+	_, err = m.Runtime.Exec(ctx, t.names.Container, runtime.ExecOptions{User: AgentUser, Stdin: archive}, "sh", "-c", pasteScript, "sh", dir)
 	var rerr *runtime.Error
 	if errors.As(err, &rerr) && rerr.Stderr != "" {
 		return "", fmt.Errorf("cannot unpack in the crannog: %s", rerr.Stderr)
 	}
 	if err != nil {
 		return "", err
-	}
-	dir := strings.TrimSuffix(string(out), "\n")
-	if !strings.HasPrefix(dir, pasteDir+"/"+stamp) || strings.ContainsAny(dir, "\n\x00") {
-		return "", fmt.Errorf("unexpected directory of the paste in the crannog: %q", dir)
 	}
 	return dir, nil
 }

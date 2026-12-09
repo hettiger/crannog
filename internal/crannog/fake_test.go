@@ -215,7 +215,7 @@ func (f *fakeRuntime) Exec(ctx context.Context, name string, o runtime.ExecOptio
 			return nil, err
 		}
 	}
-	if len(args) == 6 && args[2] == pasteScript {
+	if len(args) == 5 && args[2] == pasteScript {
 		if o.User != AgentUser {
 			return nil, fmt.Errorf("a paste must unpack as %s, not %q", AgentUser, o.User)
 		}
@@ -224,7 +224,7 @@ func (f *fakeRuntime) Exec(ctx context.Context, name string, o runtime.ExecOptio
 			f.pasted = map[string]string{}
 		}
 		f.pasted[name] = string(data)
-		return []byte(args[4] + "/" + args[5] + "\n"), err
+		return nil, err
 	}
 	if len(args) == 5 && args[2] == readInstructionsScript {
 		return []byte(f.files[args[4]]), nil

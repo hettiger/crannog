@@ -65,7 +65,8 @@ func pasteFixture(t *testing.T, p macos.Pasteboard) (*fixture, *fakePasteboard, 
 	return f, pb, pk
 }
 
-var pasteDirPattern = regexp.MustCompile(`^/tmp/crannog-paste/\d{4}-\d\d-\d\d-\d{6}$`)
+// pasteDirPattern matches a paste's directory: a UUID of version 7.
+var pasteDirPattern = regexp.MustCompile(`^/tmp/crannog-paste/[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
 
 func TestPasteFiles(t *testing.T) {
 	f, _, pk := pasteFixture(t, macos.Pasteboard{Files: []string{"/Users/a/Desktop/My Shot.png", "/Users/a/notes.md", "/Users/a/examples/"}})
@@ -82,6 +83,11 @@ func TestPasteFiles(t *testing.T) {
 	tg := f.target("main")
 	assert.Equal(t, "[My Shot.png][notes.md][examples]", f.rt.pasted[tg.names.Container], "the archive went to the crannog")
 	assert.Contains(t, f.out.String(), "✓ Pasted 3 items into the crannog of main")
+
+	again, err := f.m.Paste("")
+	require.NoError(t, err)
+	assert.NotEqual(t, dir, filepath.Dir(again.Paths[0]), "every paste has a directory of its own")
+	assert.Less(t, dir, filepath.Dir(again.Paths[0]), "sorted by time")
 }
 
 func TestPasteImage(t *testing.T) {
