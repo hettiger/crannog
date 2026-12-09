@@ -10,7 +10,7 @@ import (
 
 var configGetCmd = &cobra.Command{
 	Use:   "get <key>",
-	Short: "Print value of a key",
+	Short: "Print the value of a key",
 	Long: `Prints the value of a key of the global configuration, its default if
 it is not set, and nothing else, e.g. for scripts.`,
 	Example:           `  crannog config get network.pool`,
