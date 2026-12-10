@@ -13,7 +13,7 @@ import (
 
 var pasteCmd = &cobra.Command{
 	Use:   "paste [branch]",
-	Short: "Paste files or an image from the clipboard into crannog",
+	Short: "Paste the clipboard into a crannog",
 	Long: `Copies what is on your clipboard into the running crannog of a branch, by
 default the checked-out one, for its agent:
 
