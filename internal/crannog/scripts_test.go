@@ -194,7 +194,8 @@ func TestSecretScripts(t *testing.T) {
 }
 
 // pasteArchive returns a tar archive with a file in a folder, a symlink
-// and an image.
+// and an image. The symlink has the mode ln gives it on macOS: bsdtar
+// applies it, and macOS refuses to read a link without read permission.
 func pasteArchive(t *testing.T) []byte {
 	t.Helper()
 	var b bytes.Buffer
@@ -202,7 +203,7 @@ func pasteArchive(t *testing.T) []byte {
 	for _, h := range []*archivetar.Header{
 		{Name: "./examples/", Typeflag: archivetar.TypeDir, Mode: 0o755},
 		{Name: "./examples/a b.md", Typeflag: archivetar.TypeReg, Mode: 0o644, Size: 5},
-		{Name: "./examples/link", Typeflag: archivetar.TypeSymlink, Linkname: "/Users/a/secret"},
+		{Name: "./examples/link", Typeflag: archivetar.TypeSymlink, Linkname: "/Users/a/secret", Mode: 0o755},
 		{Name: "./clipboard.png", Typeflag: archivetar.TypeReg, Mode: 0o644, Size: 3},
 	} {
 		require.NoError(t, w.WriteHeader(h))
