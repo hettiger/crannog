@@ -6,13 +6,13 @@ Like its namesake, an island dwelling in a lake, a crannog is isolated from
 its surroundings. Each crannog runs in its own lightweight VM. The only ways
 in and out are causeways you control:
 
-- **git:** code enters through plain git remotes, and the agent's commits
-  come back the same way. Nothing else of your repository or your machine
-  is inside.
-- **a network proxy:** the crannog reaches only the domains you allow,
-  plus services on your Mac that listen on all interfaces (`0.0.0.0`).
-- **mounts**, optionally, for what you decide to share.
-- **SSH**, optionally, for editors and other tools on your Mac.
+| Causeway | What passes |
+| -------- | ----------- |
+| **git** | Your branches go in, the agent's commits come out. Nothing else of your repository or your Mac is inside. |
+| **Network proxy** | [iron-proxy](https://iron.sh) allows only the domains you list, plus services on your Mac that listen on `0.0.0.0`. It adds your secrets to requests, so tokens never enter the crannog: the agent only sees placeholders. |
+| **Paste** | Files or an image from your Mac's clipboard, when you run `crannog paste`. |
+| **SSH** (optional) | Editors and other tools on your Mac reach the crannog. |
+| **Mounts** (optional) | Directories you decide to share. |
 
 Claude Code, Codex, OpenCode and Pi come preinstalled, share their logins
 across crannogs and can call each other. They run without permission
@@ -23,161 +23,173 @@ prompts: the crannog is the security boundary.
 ## Requirements
 
 - macOS 26 or later on Apple Silicon
-- [Apple Containers](https://github.com/apple/container) (`container`
-  CLI, `container system start` has run once)
+- [Apple Containers](https://github.com/apple/container): the `container`
+  CLI; run `container system start` once
 - git
+- [Go](https://go.dev/dl/), to build crannog
+- Xcode Command Line Tools (`xcode-select --install`), to build
+  `crannog-macos`, which reads the clipboard for `crannog paste`
+- `tar` in the crannog's image, for `crannog paste` (the default image
+  has it)
 
 ## Installation
-
-Requires [Go](https://go.dev/dl/) and the Xcode Command Line Tools
-(`xcode-select --install`).
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/hettiger/crannog/main/install.sh | bash
 ```
 
-This installs `crannog`, the git remote helper `git-remote-crannog` and
-`crannog-macos`, which reads the clipboard for `crannog paste`, with
-`go install`, and links the first two into `/usr/local/bin`, so that git
-clients that do not load your shell's `PATH`, such as GUI apps, find the
-helper, and installs the man page (`man crannog`). If `/usr/local/bin`
-or the man directory is not writable for you, it asks to use `sudo`, or
-prints the commands. It also adds one item,
-"crannog keychain", to your login keychain: the password of crannog's own
-keychain for secrets. Run it again to update. From a checkout,
-`make install` does the same with the checkout's code, and `make build`
-builds the binaries into `dist/` (on Linux without `crannog-macos`).
+This builds `crannog` and its helpers with `go install`, links them into
+`/usr/local/bin` (asking for `sudo` if needed), installs the man page and
+adds the password of crannog's keychain for secrets to your login
+keychain. Run it again to update.
 
-For a shorter name, add `alias cg=crannog` to your `~/.zshrc`; completion
-works for the alias too.
+> From a checkout, `make install` installs the checkout's code. Details:
+> [install](docs/features/install.md).
 
-## Before the first session: Claude Code's token
+### Before the first session: Claude Code's token
 
-**Without this step, every request of Claude Code fails as
-unauthorized.** The default setup keeps Claude Code's subscription token
-out of the crannogs: Claude Code only has a placeholder, and the proxy
-adds the token to its requests. Create the token once and set it for all
-crannogs:
+**Without this step, Claude Code fails as unauthorized.** Its token
+stays out of the crannogs: the proxy swaps a placeholder for it. Set it
+once for all crannogs:
 
 ```sh
-crannog checkout -- zsh   # a shell in a crannog: run claude setup-token, copy the token
+crannog checkout -- zsh                        # a shell in a crannog: run claude setup-token, copy the token
 crannog secret set claude-subscription-token   # on your Mac: paste the token
 ```
 
-To log in with `/login` as usual instead, remove `CLAUDE_CODE_OAUTH_TOKEN`
-from `.crannog/config.yml`: `crannog preset publish default` writes the
-default setup to the repository first. For all repositories without
-`.crannog/`, put the edited preset in `~/.crannog/presets/default/`. While
-the placeholder is set, `/login` does not help.
+To log in with `/login` instead, write the default setup to the
+repository with `crannog preset publish default` and remove
+`CLAUDE_CODE_OAUTH_TOKEN` from `.crannog/config.yml`.
+
+## Optional extras
+
+Nice to have, not needed to get started. In `~/.zshrc`:
+
+```sh
+autoload -U compinit && compinit   # if completion is not enabled yet
+source <(crannog completion zsh)   # completes commands, branches, presets, secrets
+alias cg=crannog                   # a shorter name; completion works for it too
+```
+
+`crannog completion --help` shows bash, fish and PowerShell. `man crannog`
+documents every command.
 
 ## Usage
 
-In any git repository:
+A typical workflow, in any git repository:
 
 ```sh
-crannog checkout                      # session in the crannog of the checked-out branch
-crannog checkout feature/x -- zsh     # a shell in the crannog of feature/x
-crannog checkout -- claude -p "Fix the failing test"
-crannog checkout -d                   # keep the crannog running in the background
-crannog stop                          # end its sessions and stop it
+git switch -c feature/login        # a branch for the task
+git push -u origin feature/login   # once, so that crannog push knows where to push
+
+crannog checkout                   # a session: the agent works and commits
+```
+
+In a second terminal, while the session runs:
+
+```sh
+crannog paste     # copied a screenshot? Cmd+V in the agent pastes its path
+crannog merge     # fast-forward feature/login to the agent's commits
+crannog push      # merge, then push to origin
+crannog refresh   # bring your new commits into the crannog, as origin/*
 ```
 
 The first `checkout` builds the crannog, which takes a few minutes. When
-the last session ends, the crannog stops; the next session starts it again.
-With `-d`, crannog starts a detached session, which only waits or runs the
-command after `--`, and returns: the crannog keeps running in the
-background.
+the last session ends, the crannog stops; the next `checkout` starts it
+again. `crannog checkout -d` keeps it running in the background instead,
+until `crannog stop`.
 
-While a session runs, `crannog merge` fast-forwards your branch to the
-agent's, and `crannog push` also pushes it, where `git push` would. The crannog is
-a git remote of your repository then, too:
+### Commands
 
-```sh
-git fetch crannog-<slug>              # the agent's branches
-git push crannog-<slug> main          # your new commits into the crannog
-```
+| Command | Description |
+| ------- | ----------- |
+| `apply [branch]` | Apply .crannog/ setup changes |
+| `checkout [branch]` | Start a session in a crannog |
+| `config` | Manage global configuration |
+| `destroy [branch]` | Destroy the crannog of a branch |
+| `list` | List the crannogs of this repository |
+| `merge [branch]` | Fast-forward branch to its crannog |
+| `open` | Open crannog URL in an app |
+| `paste [branch]` | Paste the clipboard into a crannog |
+| `preset` | Manage presets |
+| `push [branch]` | Merge and push branch |
+| `refresh [branch]` | Update crannog with your branches |
+| `secret` | Manage proxy secrets |
+| `ssh [branch]` | Connect to a crannog with SSH |
+| `stop [branch]` | Stop the crannog of a branch |
+| `url` | Print crannog URLs for scripts |
 
-| Command | Does |
-| ------- | ---- |
-| `crannog checkout [branch] [-- command...]` | Opens a session in the crannog of a branch |
-| `crannog checkout -d [branch] [-- command...]` | Starts a detached session and returns |
-| `crannog apply [branch]` | Applies changes to `.crannog/` without opening a session |
-| `crannog stop [branch]` | Ends the sessions of the crannog and stops it |
-| `crannog destroy [branch]` | Destroys the crannog after a confirmation |
-| `crannog list` | Lists the repository's crannogs |
-| `crannog merge [branch]` | Fast-forwards the branch to the agent's branch in its running crannog |
-| `crannog push [branch]` | Does `merge`, then pushes the branch where `git push` would |
-| `crannog ssh [branch] [-- command...]` | Opens a shell over SSH in a running crannog |
-| `crannog ssh [branch] -H` / `-p` / `-Hp` | Prints the crannog's SSH host, the path in it, or `<host>:<path>` for scp; `-c` copies it |
-| `crannog open https\|http [branch]` | Opens a running crannog in the browser (`-p` for a port) |
-| `crannog open zed [branch]` | Opens a running crannog in Zed |
-| `crannog open mysql\|postgres [branch]` | Opens a running crannog's database server in a database client (`-p` for a port) |
-| `crannog url <scheme> [branch]` | Prints the URL `open` opens, e.g. for `curl`; `-c` copies it |
-| `crannog preset publish [name]` | Writes a preset to `.crannog/` |
-| `crannog preset list` | Lists all presets |
-| `crannog secret set <name>` | Sets a secret the proxy adds to requests: globally, `-r` for the repository, `-c` for a crannog |
-| `crannog secret unset <name>` | Unsets a secret |
-| `crannog secret list [name]` | Lists the secrets that apply here, or where one is set; never values |
-| `crannog config list` | Lists the global configuration, defaults marked |
-| `crannog config get\|set\|unset <key> [value]` | Prints, sets or unsets a key of the global configuration |
+`crannog <command> --help` shows a command's flags and examples.
 
-`crannog completion <shell>` prints a completion script for bash, zsh,
-fish or PowerShell, which completes branches, preset names, secret
-names and the keys of the global configuration; see `crannog completion --help`. `crannog man` prints a man page
-of all commands, which `install.sh` installs (`man crannog`). Both are
-left out of the command list.
+### Tools on your Mac
 
-## Tools on your Mac
-
-Editors with remote development (Zed, PhpStorm), terminal multiplexers and
-`ssh` reach a running crannog over SSH, without a network port. Enable it
-once by adding this line at the top of `~/.ssh/config`:
+Add this line at the top of `~/.ssh/config` once (crannog never edits
+`~/.ssh` itself):
 
 ```
 Include ~/.crannog/ssh/config
 ```
 
-crannog never edits `~/.ssh` itself. Then open a shell with `crannog ssh`,
-open the repository in Zed with `crannog open zed`, or connect tools to
-the host `crannog ssh --host` prints:
+Then, while a crannog runs:
 
 ```sh
-crannog checkout -d
-crannog ssh
-crannog open zed
-scp notes.txt "$(crannog ssh -Hp)/"
-```
-
-`crannog open https` (or `http`, with `-p` for a port) opens a server in
-the crannog in your browser, at the crannog's address, and
-`crannog url https` prints that URL for scripts:
-
-```sh
-crannog open http -p 8080
+crannog ssh                         # a shell in the crannog
+crannog open zed                    # the repository in Zed
+crannog open http -p 8080           # a server in the crannog in your browser
+crannog open mysql                  # its database in a database client
 curl -s "$(crannog url https)/health"
 ```
 
-See [SSH causeway](docs/features/ssh.md) for Zed, JetBrains IDEs, Rex and
-caveats, [open](docs/features/open.md) and [url](docs/features/url.md).
+More in [SSH causeway](docs/features/ssh.md) (Zed, JetBrains IDEs, Rex),
+[open](docs/features/open.md) and [url](docs/features/url.md).
 
 ## Configuration
 
-A repository configures its crannogs in `.crannog/`: `config.yml` (session
-command, resources, proxy image, environment, mounts), `iron-proxy.yaml`
-(the proxy's allowlist and settings) and `container/` (the image's build
-context). Without `.crannog/`, crannog uses the bundled preset `default`;
-`crannog preset publish default` writes it to the repository as a starting
-point.
+A repository configures its crannogs in `.crannog/`:
 
-crannog only uses a setup you approved: when `.crannog/` changes, including
-changes an agent committed, it shows the diff and asks before using it.
+| File | Configures |
+| ---- | ---------- |
+| `config.yml` | Session command, resources, proxy image, environment, mounts |
+| `iron-proxy.yaml` | The proxy: allowlist, secrets |
+| `container/` | The image's build context |
 
-Settings of your Mac that apply to all repositories are the
-[global configuration](docs/features/config.md), set with
-`crannog config`. For now, that is the range the crannogs' networks get
-their subnets from, `network.pool`, `10.231.0.0/16` by default; change it
-if it collides with a network of your Mac, e.g. one of a VPN:
-`crannog config set network.pool 192.168.200.0/24`.
+Without `.crannog/`, crannog uses the bundled preset `default`.
+`crannog preset publish default` writes it to the repository as a
+starting point. crannog only uses a setup you approved: when `.crannog/`
+changes, also by the agent, it shows the diff and asks first.
+
+### Let the agent build the setup
+
+Tell an agent in a crannog what your project needs and let it build the
+setup:
+
+```sh
+crannog preset publish default
+git add .crannog && git commit -m "Add crannog setup"
+crannog checkout
+```
+
+Then tell the agent, for example: _"Adapt the crannog setup to this
+project: it needs PHP 8.4, Composer and MySQL. If it makes sense, install
+Podman and build the image to check that everything works."_ Building
+the image itself lets the agent get it right the first time. When it is
+done, while the session still runs:
+
+```sh
+crannog merge   # bring the agent's commits home
+crannog apply   # review the diff, approve it, rebuild the crannog
+```
+
+The agent asks you for domains the proxy does not allow yet, e.g. the
+registry Podman pulls base images from.
+
+### Global configuration
+
+Settings for all repositories are set with
+[`crannog config`](docs/features/config.md). For now that is
+`network.pool`, the range the crannogs' networks get their subnets from
+(`10.231.0.0/16`). Change it if it collides with a network of your Mac,
+e.g. a VPN: `crannog config set network.pool 192.168.200.0/24`.
 
 ## Documentation
 
