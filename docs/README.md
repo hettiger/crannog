@@ -56,6 +56,11 @@ branch, building, rebuilding or starting it as needed, and `crannog merge [branc
 fast-forwards the branch to the agent's work, `crannog push [branch]`
 also pushes it. `crannog refresh [branch]` updates a running crannog with
 the user's branches and tags ([ADR 0027](decisions/0027-cli-commands.md)).
+`crannog paste [branch]` copies the files or the image on the Mac's
+clipboard into a running crannog and puts their paths there on the
+clipboard, for the agent ([ADR 0037](decisions/0037-paste-causeway.md));
+it reads the clipboard through `crannog-macos`, crannog's way into the
+frameworks of macOS ([ADR 0038](decisions/0038-crannog-macos.md)).
 
 ## Contents
 

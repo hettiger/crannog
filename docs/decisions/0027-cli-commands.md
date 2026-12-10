@@ -33,6 +33,7 @@ the state, it does without a command.
   | `crannog open zed [branch]` | Opens the repository in the running crannog of `branch` in Zed |
   | `crannog open mysql\|postgres [branch] [-p <port>]` | Opens the database server in the running crannog of `branch` in a database client |
   | `crannog url <scheme> [branch] [-p <port>] [-c]` | Prints the URL `open` opens; copies it to the clipboard |
+  | `crannog paste [branch]` | Copies the files or the image on the clipboard into the running crannog of `branch` and puts their paths there on the clipboard ([ADR 0037](0037-paste-causeway.md)) |
   | `crannog preset publish [name]` | Writes a preset to `.crannog/` |
   | `crannog preset add [name]` | Saves the repository's `.crannog/` as a user preset |
   | `crannog preset list` | Lists all presets, bundled and user |
@@ -145,7 +146,7 @@ the state, it does without a command.
   keep it short.
 - **Completion:** Cobra's `completion` command. A command's first argument
   completes to what can work there: `checkout` to the local branches,
-  `apply`, `stop`, `destroy`, `merge`, `push`, `refresh`, `ssh` and the
+  `apply`, `stop`, `destroy`, `merge`, `push`, `refresh`, `ssh`, `paste` and the
   scheme subcommands of `open` and `url` to the start branches of the
   repository's crannogs, running or not, `preset publish` to the
   preset names, `secret` to the names of the secrets and after `-c` or

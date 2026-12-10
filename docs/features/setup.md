@@ -134,6 +134,7 @@ Files of the bundled presets are never executable.
 
 - The crannog's image provides `sh`, and `getent` or a passwd entry for
   `agent`; a session runs in `agent`'s login shell, else `/bin/sh`.
+  [paste](paste.md) needs `tar` too.
 - Its entrypoint writes the [readiness marker](../glossary.md#readiness-marker)
   once the crannog is prepared, then idles. Without a TERM trap,
   `container stop` waits for its timeout.

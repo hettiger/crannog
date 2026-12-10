@@ -36,6 +36,8 @@ var allowedProcesses = map[string]string{
 	"internal/open/open.go os/exec":                     "runs open with crannog's URLs",
 	"internal/pbcopy/pbcopy.go os/exec":                 "runs pbcopy for crannog ssh --copy",
 	"internal/keychain/keychain.go os/exec":             "runs security for crannog's keychain of secrets",
+	"internal/macos/macos.go os/exec":                   "runs crannog-macos to read the clipboard for crannog paste",
+	"internal/tar/tar.go os/exec":                       "runs tar to pack the files crannog paste copies",
 	"internal/tcpcheck/tcpcheck.go net":                 "checks that a server in a crannog accepts connections",
 	// Tests.
 	"internal/testgit/testgit.go os/exec":      "runs git below the temporary directory",

@@ -15,7 +15,7 @@ Use the metaphor only where it names a real concept:
 
 - **Crannog** for the sandbox an agent works in.
 - **Causeway** for a user-controlled connection between host and crannog
-  (git, proxy, mount causeway).
+  (git, proxy, mount, SSH, paste causeway).
 
 Everything else uses plain terms: **agent**, **user**. Creating and removing a
 crannog is called **build** and **destroy** in prose. These are not command

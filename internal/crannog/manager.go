@@ -15,6 +15,7 @@ import (
 	"github.com/hettiger/crannog/internal/git"
 	"github.com/hettiger/crannog/internal/home"
 	"github.com/hettiger/crannog/internal/keychain"
+	"github.com/hettiger/crannog/internal/macos"
 	"github.com/hettiger/crannog/internal/naming"
 	"github.com/hettiger/crannog/internal/open"
 	"github.com/hettiger/crannog/internal/openssh"
@@ -22,6 +23,7 @@ import (
 	"github.com/hettiger/crannog/internal/runtime"
 	"github.com/hettiger/crannog/internal/setup"
 	"github.com/hettiger/crannog/internal/slug"
+	"github.com/hettiger/crannog/internal/tar"
 	"github.com/hettiger/crannog/internal/tcpcheck"
 	"github.com/hettiger/crannog/internal/ui"
 )
@@ -55,6 +57,10 @@ type Manager struct {
 	TCPChecker TCPChecker
 	// Keychain is crannog's keychain of secrets.
 	Keychain Keychain
+	// Pasteboard reads the Mac's clipboard for crannog paste.
+	Pasteboard PasteboardReader
+	// Packer packs the files crannog paste copies.
+	Packer Packer
 
 	// repoErr is why Repo is nil, for the commands that work outside a
 	// repository (NewOutsideRepository).
@@ -138,6 +144,8 @@ func newManager(u *ui.UI, needRepo bool) (*Manager, error) {
 		Opener:       open.Opener{},
 		TCPChecker:   tcpcheck.Checker{},
 		Keychain:     &systemKeychain{Keychain: keychain.Keychain{Path: h.Abs(home.SecretsKeychain)}},
+		Pasteboard:   macos.Client{},
+		Packer:       tar.Packer{},
 		repoErr:      repoErr,
 	}, nil
 }

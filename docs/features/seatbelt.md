@@ -6,12 +6,12 @@
 
 ## Summary
 
-`crannog` and `git-remote-crannog` run in the macOS sandbox and can write
-files only where crannog has to. On macOS the tests run in it as well.
+`crannog`, `git-remote-crannog` and `crannog-macos` run in the macOS
+sandbox and can write files only where crannog has to. On macOS the tests run in it as well.
 
 ## Usage
 
-Nothing to do: both binaries confine themselves when they start. There is
+Nothing to do: the binaries confine themselves when they start. There is
 no option to turn it off.
 
 ## Behavior
@@ -46,9 +46,10 @@ no option to turn it off.
     fails with `cannot check that Seatbelt is active`.
 - `git-remote-crannog` run by `crannog` (through `git push`) inherits
   crannog's sandbox. Run by the user's git, it enters its own.
+  `crannog-macos` run by `crannog` inherits crannog's sandbox too.
 - Inside the sandbox of another program, entering fails with
   `sandbox-exec: sandbox_apply: Operation not permitted`.
-- On other systems than macOS, both binaries fail.
+- On other systems than macOS, the binaries fail.
 
 ## Tests
 

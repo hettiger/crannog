@@ -25,6 +25,8 @@ All relevant commands are in the `Makefile`:
 - `crannog/cmd/` – Cobra commands (package `cmd`), one file per command,
   registered in `init()`
 - `git-remote-crannog/` – the git remote helper binary (package `main`)
+- `crannog-macos/` – macOS frameworks through cgo (package `main`); on
+  Linux only its stub builds, and `make build` leaves it out
 - `internal/` – packages shared by the binaries; the bundled presets are in
   `internal/preset/bundled/`
 - `e2e/` – end-to-end smoke test, run on a Mac with Apple Containers
