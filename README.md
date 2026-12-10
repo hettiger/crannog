@@ -3,7 +3,7 @@
 crannog lets coding agents work autonomously in sandboxes.
 
 Like its namesake, an island dwelling in a lake, a crannog is isolated from
-its surroundings. Each crannog runs in its own lightweight VM. The only ways
+its surroundings. Each crannog runs in its own microVM. The only ways
 in and out are causeways you control:
 
 - **git:** your branches go in, the agent's commits come out.
@@ -70,7 +70,7 @@ source <(crannog completion zsh)   # completes commands, branches, presets, secr
 alias cg=crannog                   # a shorter name; completion works for it too
 ```
 
-`crannog completion --help` shows bash, fish and PowerShell. `man crannog`
+`crannog completion --help` shows bash and fish. `man crannog`
 documents every command.
 
 ## Updating
@@ -90,10 +90,10 @@ crannog checkout                   # a session with Claude Code in the crannog o
 Each branch gets its own crannog. A session can run any command:
 
 ```sh
-crannog checkout -- codex --dangerously-bypass-approvals-and-sandbox   # Codex instead
-crannog checkout -- zsh       # a shell
-crannog checkout feature/x    # the crannog of another branch
-crannog checkout -d           # keep the crannog running in the background
+crannog checkout -- codex --yolo   # Codex instead
+crannog checkout -- zsh            # a shell
+crannog checkout feature/x         # the crannog of another branch
+crannog checkout -d                # keep the crannog running in the background
 ```
 
 The first `checkout` builds the crannog, which takes a few minutes. A
