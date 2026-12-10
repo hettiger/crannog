@@ -19,6 +19,8 @@ import (
 
 // The scripts crannog runs in a crannog, run against a local repository.
 
+// runScript runs a script with sh and returns its output. It fails the
+// test if the script fails.
 func runScript(t *testing.T, script string, args ...string) string {
 	out, err := exec.Command("sh", append([]string{"-c", script, "sh"}, args...)...).CombinedOutput()
 	require.NoError(t, err, string(out))
@@ -45,8 +47,9 @@ func sshScript(script, dir string) string {
 	return strings.ReplaceAll(script, sshDirInCrannog, dir)
 }
 
-// runSSHScript runs a script with sh in a clean environment.
-func runSSHScript(t *testing.T, script, stdin string, env []string, args ...string) (string, error) {
+// tryScript runs a script with sh in env, with stdin as its input, and
+// returns its output and error.
+func tryScript(t *testing.T, script, stdin string, env []string, args ...string) (string, error) {
 	t.Helper()
 	cmd := exec.Command("sh", append([]string{"-c", script, "sh"}, args...)...)
 	cmd.Env = env
@@ -57,7 +60,7 @@ func runSSHScript(t *testing.T, script, stdin string, env []string, args ...stri
 
 func TestSSHKeysScript(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "ssh")
-	out, err := runSSHScript(t, sshScript(sshKeysScript, dir), "KEY\n", []string{"PATH=" + os.Getenv("PATH")}, "ssh-ed25519 AAAA")
+	out, err := tryScript(t, sshScript(sshKeysScript, dir), "KEY\n", []string{"PATH=" + os.Getenv("PATH")}, "ssh-ed25519 AAAA")
 	require.NoError(t, err, out)
 	r := testfs.Root(t, dir)
 	assert.Equal(t, "KEY\n", testfs.ReadFile(t, r, hostKeyFile))
@@ -79,7 +82,7 @@ func TestSSHKeysScript(t *testing.T) {
 // The sessions of sshd get the crannog's environment, except what sshd
 // sets itself and values an SSH config cannot hold.
 func TestSSHDConfigScript(t *testing.T) {
-	out, err := runSSHScript(t, sshdConfigScript, "", []string{
+	out, err := tryScript(t, sshdConfigScript, "", []string{
 		"PATH=" + os.Getenv("PATH"),
 		"HTTPS_PROXY=http://crannog-proxy:8080",
 		"WITH_SPACE=a b",
@@ -119,12 +122,12 @@ func TestSSHDScript(t *testing.T) {
 	script := sshScript(sshdScript, dir)
 	env := []string{"PATH=" + fakeSSHD(t), "HTTPS_PROXY=http://crannog-proxy:8080"}
 
-	out, err := runSSHScript(t, script, "", env)
+	out, err := tryScript(t, script, "", env)
 	assert.Error(t, err)
 	assert.Contains(t, out, "SSH is not prepared in this crannog; crannog checkout prepares it")
 
 	testfs.WriteFile(t, testfs.Root(t, dir), hostKeyFile, "KEY\n", 0o600)
-	out, err = runSSHScript(t, script, "", env)
+	out, err = tryScript(t, script, "", env)
 	require.NoError(t, err, out)
 	assert.True(t, strings.HasPrefix(out, "args: -i -f "+dir+"/sshd_config\n"), out)
 	assert.Contains(t, out, "HostKey "+dir+"/"+hostKeyFile+"\n")
@@ -135,10 +138,10 @@ func TestSSHDScript(t *testing.T) {
 }
 
 func TestSSHDScriptWithoutSSHD(t *testing.T) {
-	if _, err := runSSHScript(t, "[ -x /usr/sbin/sshd ]", "", nil); err == nil {
+	if _, err := tryScript(t, "[ -x /usr/sbin/sshd ]", "", nil); err == nil {
 		t.Skip("this host has /usr/sbin/sshd")
 	}
-	out, err := runSSHScript(t, sshScript(sshdScript, t.TempDir()), "", []string{"PATH=/nonexistent"})
+	out, err := tryScript(t, sshScript(sshdScript, t.TempDir()), "", []string{"PATH=/nonexistent"})
 	assert.Error(t, err)
 	assert.Contains(t, out, "this crannog has no sshd; its image needs OpenSSH's server")
 }
@@ -151,11 +154,11 @@ func TestSSHCommand(t *testing.T) {
 	dir := filepath.Join(tmp, "my repo")
 	testfs.WriteFile(t, testfs.Root(t, dir), "in-repo", "", 0o600)
 	env := []string{"PATH=" + os.Getenv("PATH"), "SHELL=/bin/sh", "HOME=" + t.TempDir()}
-	out, err := runSSHScript(t, sshCommand(dir, []string{"sh", "-c", `ls; printf '[%s]' "$@"`, "sh", "say 'hi'", "$HOME", ""}), "", env)
+	out, err := tryScript(t, sshCommand(dir, []string{"sh", "-c", `ls; printf '[%s]' "$@"`, "sh", "say 'hi'", "$HOME", ""}), "", env)
 	require.NoError(t, err, out)
 	assert.Equal(t, "in-repo\n[say 'hi'][$HOME][]", out)
 
-	out, err = runSSHScript(t, sshCommand(dir, nil), "ls\n", env)
+	out, err = tryScript(t, sshCommand(dir, nil), "ls\n", env)
 	require.NoError(t, err, out)
 	assert.Equal(t, "in-repo\n", out, "a login shell in dir, reading stdin")
 }
@@ -164,7 +167,7 @@ func TestSecretScripts(t *testing.T) {
 	dir := t.TempDir()
 	write := func(name, value string) {
 		t.Helper()
-		out, err := runSSHScript(t, writeSecretScript, value, []string{"PATH=" + os.Getenv("PATH")}, dir, name)
+		out, err := tryScript(t, writeSecretScript, value, []string{"PATH=" + os.Getenv("PATH")}, dir, name)
 		require.NoError(t, err, out)
 	}
 	write("github-token", "v1 with spaces\n")
@@ -221,7 +224,7 @@ func TestPasteScript(t *testing.T) {
 	base := filepath.Join(t.TempDir(), "crannog-paste")
 	archive := string(pasteArchive(t))
 	env := []string{"PATH=" + os.Getenv("PATH")}
-	out, err := runSSHScript(t, pasteScript, archive, env, base+"/a")
+	out, err := tryScript(t, pasteScript, archive, env, base+"/a")
 	require.NoError(t, err, out)
 	assert.Empty(t, out)
 	r := testfs.Root(t, base)
@@ -231,13 +234,13 @@ func TestPasteScript(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "/Users/a/secret", link, "a symlink stays a symlink")
 
-	out, err = runSSHScript(t, pasteScript, archive, env, base+"/a")
+	out, err = tryScript(t, pasteScript, archive, env, base+"/a")
 	assert.Error(t, err, "a paste never unpacks into an existing directory")
 	assert.Contains(t, out, "File exists")
 }
 
 func TestPasteScriptWithoutTar(t *testing.T) {
-	out, err := runSSHScript(t, pasteScript, "", []string{"PATH=" + t.TempDir()}, t.TempDir()+"/a")
+	out, err := tryScript(t, pasteScript, "", []string{"PATH=" + t.TempDir()}, t.TempDir()+"/a")
 	assert.Error(t, err)
 	assert.Equal(t, "the crannog's image has no tar\n", out)
 }
