@@ -6,13 +6,12 @@ Like its namesake, an island dwelling in a lake, a crannog is isolated from
 its surroundings. Each crannog runs in its own lightweight VM. The only ways
 in and out are causeways you control:
 
-| Causeway | What passes |
-| -------- | ----------- |
-| **git** | Your branches go in, the agent's commits come out. Nothing else of your repository or your Mac is inside. |
-| **Network proxy** | [iron-proxy](https://iron.sh) allows only the domains you list, plus services on your Mac that listen on `0.0.0.0`. It adds your secrets to requests, so tokens never enter the crannog: the agent only sees placeholders. |
-| **Paste** | Files or an image from your Mac's clipboard, when you run `crannog paste`. |
-| **SSH** (optional) | Editors and other tools on your Mac reach the crannog. |
-| **Mounts** (optional) | Directories you decide to share. |
+- **git:** your branches go in, the agent's commits come out.
+- **Network proxy:** [iron-proxy](https://iron.sh) allows only the domains
+  you list and adds your tokens to requests, so they never enter the
+  crannog.
+- **Paste:** files and images from your Mac's clipboard.
+- **SSH** and **mounts**, optionally.
 
 Claude Code, Codex, OpenCode and Pi come preinstalled, share their logins
 across crannogs and can call each other. They run without permission
@@ -23,14 +22,9 @@ prompts: the crannog is the security boundary.
 ## Requirements
 
 - macOS 26 or later on Apple Silicon
-- [Apple Containers](https://github.com/apple/container): the `container`
-  CLI; run `container system start` once
-- git
-- [Go](https://go.dev/dl/), to build crannog
-- Xcode Command Line Tools (`xcode-select --install`), to build
-  `crannog-macos`, which reads the clipboard for `crannog paste`
-- `tar` in the crannog's image, for `crannog paste` (the default image
-  has it)
+- [Apple Containers](https://github.com/apple/container)
+- Xcode Command Line Tools, which include git (`xcode-select --install`)
+- [Go](https://go.dev/dl/)
 
 ## Installation
 
@@ -38,10 +32,9 @@ prompts: the crannog is the security boundary.
 curl -fsSL https://raw.githubusercontent.com/hettiger/crannog/main/install.sh | bash
 ```
 
-This builds `crannog` and its helpers with `go install`, links them into
-`/usr/local/bin` (asking for `sudo` if needed), installs the man page and
-adds the password of crannog's keychain for secrets to your login
-keychain. Run it again to update.
+This builds crannog with `go install`, links it into `/usr/local/bin`
+(asking for `sudo` if needed), installs the man page and adds an item to
+your login keychain that crannog needs to store tokens.
 
 > From a checkout, `make install` installs the checkout's code. Details:
 > [install](docs/features/install.md).
@@ -49,19 +42,25 @@ keychain. Run it again to update.
 ### Before the first session: Claude Code's token
 
 **Without this step, Claude Code fails as unauthorized.** Its token
-stays out of the crannogs: the proxy swaps a placeholder for it. Set it
-once for all crannogs:
+stays out of the crannogs: the proxy swaps a placeholder for it. Create
+the token in a crannog:
 
 ```sh
-crannog checkout -- zsh                        # a shell in a crannog: run claude setup-token, copy the token
-crannog secret set claude-subscription-token   # on your Mac: paste the token
+crannog checkout -- zsh   # a shell in a crannog instead of Claude Code
+claude setup-token        # log in, copy the token it prints, then exit the shell
 ```
 
-To log in with `/login` instead, write the default setup to the
-repository with `crannog preset publish default` and remove
-`CLAUDE_CODE_OAUTH_TOKEN` from `.crannog/config.yml`.
+Then set it once for all crannogs, on your Mac:
 
-## Optional extras
+```sh
+crannog secret set claude-subscription-token   # paste the token
+```
+
+> To log in with `/login` instead, write the default setup to the
+> repository with `crannog preset publish default` and remove
+> `CLAUDE_CODE_OAUTH_TOKEN` from `.crannog/config.yml`.
+
+### Optional extras
 
 Nice to have, not needed to get started. In `~/.zshrc`:
 
@@ -74,6 +73,10 @@ alias cg=crannog                   # a shorter name; completion works for it too
 `crannog completion --help` shows bash, fish and PowerShell. `man crannog`
 documents every command.
 
+## Updating
+
+Run the [installation](#installation) command again.
+
 ## Usage
 
 A typical workflow, in any git repository:
@@ -81,67 +84,91 @@ A typical workflow, in any git repository:
 ```sh
 git switch -c feature/login        # a branch for the task
 git push -u origin feature/login   # once, so that crannog push knows where to push
-
-crannog checkout                   # a session: the agent works and commits
+crannog checkout                   # a session with Claude Code in the crannog of feature/login
 ```
 
-In a second terminal, while the session runs:
+Each branch gets its own crannog. A session can run any command:
 
 ```sh
-crannog paste     # copied a screenshot? Cmd+V in the agent pastes its path
-crannog merge     # fast-forward feature/login to the agent's commits
-crannog push      # merge, then push to origin
-crannog refresh   # bring your new commits into the crannog, as origin/*
+crannog checkout -- codex --dangerously-bypass-approvals-and-sandbox   # Codex instead
+crannog checkout -- zsh       # a shell
+crannog checkout feature/x    # the crannog of another branch
+crannog checkout -d           # keep the crannog running in the background
 ```
 
-The first `checkout` builds the crannog, which takes a few minutes. When
-the last session ends, the crannog stops; the next `checkout` starts it
-again. `crannog checkout -d` keeps it running in the background instead,
-until `crannog stop`.
+The first `checkout` builds the crannog, which takes a few minutes. A
+crannog runs as long as one of its sessions does, or until `crannog stop`
+after `-d`; the next `checkout` starts it again, with the agent's work
+where it left it.
+
+While a crannog runs, it is a git remote of your repository,
+`crannog-<slug>`: `git fetch`, `git log` and git GUIs see the agent's
+branches. In a second terminal, while the session runs:
+
+```sh
+crannog merge   # fast-forward your feature/login to the agent's
+crannog push    # merge, then push feature/login to origin
+crannog paste   # copied a screenshot, files or folders? Cmd+V in the agent pastes their paths
+```
+
+`crannog refresh` gives the agent the current state of your branches, e.g.
+after you merged a pull request into `main`: they arrive as `origin/*`, as
+after a `git fetch`, and the agent can merge or rebase onto them. The
+agent's own branches stay as they are. `checkout` refreshes by itself
+when no session runs.
 
 ### Commands
 
 | Command | Description |
 | ------- | ----------- |
-| `apply [branch]` | Apply .crannog/ setup changes |
-| `checkout [branch]` | Start a session in a crannog |
+| `apply` | Apply .crannog/ setup changes |
+| `checkout` | Start a session in a crannog |
 | `config` | Manage global configuration |
-| `destroy [branch]` | Destroy the crannog of a branch |
+| `destroy` | Destroy the crannog of a branch |
 | `list` | List the crannogs of this repository |
-| `merge [branch]` | Fast-forward branch to its crannog |
+| `merge` | Fast-forward branch to its crannog |
 | `open` | Open crannog URL in an app |
-| `paste [branch]` | Paste the clipboard into a crannog |
+| `paste` | Paste the clipboard into a crannog |
 | `preset` | Manage presets |
-| `push [branch]` | Merge and push branch |
-| `refresh [branch]` | Update crannog with your branches |
+| `push` | Merge and push branch |
+| `refresh` | Update crannog with your branches |
 | `secret` | Manage proxy secrets |
-| `ssh [branch]` | Connect to a crannog with SSH |
-| `stop [branch]` | Stop the crannog of a branch |
+| `ssh` | Connect to a crannog with SSH |
+| `stop` | Stop the crannog of a branch |
 | `url` | Print crannog URLs for scripts |
 
-`crannog <command> --help` shows a command's flags and examples.
+Most commands take a branch, by default the checked-out one.
+`crannog <command> --help` shows a command's flags and examples,
+`crannog --version` the installed version.
 
 ### Tools on your Mac
 
-Add this line at the top of `~/.ssh/config` once (crannog never edits
-`~/.ssh` itself):
+Your browser, database client and scripts reach servers in a running
+crannog at its address:
+
+```sh
+crannog open http -p 8080   # a server in the crannog in your browser
+crannog open mysql          # its database server in a database client
+curl -s "$(crannog url https)/health"
+```
+
+`crannog ssh`, `crannog open zed`, `scp` and other SSH-based tools need
+the SSH causeway: an OpenSSH server in the crannog's image (the default
+image has one) and this line at the top of `~/.ssh/config`, once (crannog
+never edits `~/.ssh` itself):
 
 ```
 Include ~/.crannog/ssh/config
 ```
 
-Then, while a crannog runs:
-
 ```sh
-crannog ssh                         # a shell in the crannog
-crannog open zed                    # the repository in Zed
-crannog open http -p 8080           # a server in the crannog in your browser
-crannog open mysql                  # its database in a database client
-curl -s "$(crannog url https)/health"
+crannog ssh                 # a shell in the crannog
+crannog open zed            # the repository in Zed
+scp notes.txt "$(crannog ssh -Hp)/"
 ```
 
-More in [SSH causeway](docs/features/ssh.md) (Zed, JetBrains IDEs, Rex),
-[open](docs/features/open.md) and [url](docs/features/url.md).
+More in [SSH causeway](docs/features/ssh.md), [open](docs/features/open.md)
+and [url](docs/features/url.md).
 
 ## Configuration
 
@@ -161,27 +188,28 @@ changes, also by the agent, it shows the diff and asks first.
 ### Let the agent build the setup
 
 Tell an agent in a crannog what your project needs and let it build the
-setup:
+setup. Start from the default setup, with the proxy open: `warn: true`
+in `.crannog/iron-proxy.yaml` lets requests to unlisted domains pass
+instead of failing.
 
 ```sh
 crannog preset publish default
+# in .crannog/iron-proxy.yaml: warn: true
 git add .crannog && git commit -m "Add crannog setup"
 crannog checkout
 ```
 
 Then tell the agent, for example: _"Adapt the crannog setup to this
 project: it needs PHP 8.4, Composer and MySQL. If it makes sense, install
-Podman and build the image to check that everything works."_ Building
-the image itself lets the agent get it right the first time. When it is
-done, while the session still runs:
+Podman and build the image to check that everything works. Keep track of
+the domains you need, add them to the allowlist and set `warn: false`
+when you are done."_ Building the image itself lets the agent get it
+right the first time. When it is done, while the session still runs:
 
 ```sh
 crannog merge   # bring the agent's commits home
 crannog apply   # review the diff, approve it, rebuild the crannog
 ```
-
-The agent asks you for domains the proxy does not allow yet, e.g. the
-registry Podman pulls base images from.
 
 ### Global configuration
 
