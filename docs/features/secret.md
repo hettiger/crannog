@@ -90,7 +90,16 @@ and 4 are for a setup of your own.
        ~/code/acme/api, feature/x (crannog)
    ```
 
-5. Updates the running proxies, in all repositories, whose crannog uses
+5. Says, always, when environment variables a setup sets for the secret
+   (`secret_env`, [setup](setup.md#configyml)) take effect; `set`
+   rebuilds nothing and ends no session:
+
+   ```
+   ✓ claude-subscription-token is set globally
+   Environment variables a setup sets for claude-subscription-token take effect with crannog apply
+   ```
+
+6. Updates the running proxies, in all repositories, whose crannog uses
    this level for the name and lists them. A proxy that cannot be updated is an error after the
    others; the secret stays set, `crannog apply` repairs it.
 
@@ -99,7 +108,9 @@ and 4 are for a setup of your own.
 Deletes the name from the levels given, and says from which:
 `✓ github-token is unset for ~/code/acme/shop`. If a less specific
 level takes over, it says so: `The crannogs of ~/code/acme/shop now use
-the global github-token`. Then it updates the running proxies like `set`. A
+the global github-token`. Like `set`, it says once that environment
+variables a setup sets for the secret take effect with `crannog apply`,
+then updates the running proxies. A
 name set on none of the levels is an error. A level that cannot be
 deleted is an error after the others are unset and their proxies
 updated. Outside a repository, a branch is an error. Other repositories and

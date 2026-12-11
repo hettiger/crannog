@@ -9,12 +9,16 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"path"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/hettiger/crannog/internal/secret"
 )
 
 // Fixed paths in a crannog that config.yml cannot use as mount targets.
@@ -26,7 +30,10 @@ type Config struct {
 	Resources Resources         `yaml:"resources"`
 	Proxy     Proxy             `yaml:"proxy"`
 	Env       map[string]string `yaml:"env"`
-	Mounts    []Mount           `yaml:"mounts"`
+	// SecretEnv maps a secret's name to variables that are set in the
+	// crannog only if the secret applies to it. Expand moves them to Env.
+	SecretEnv map[string]map[string]string `yaml:"secret_env"`
+	Mounts    []Mount                      `yaml:"mounts"`
 }
 
 // Session configures what a session runs.
@@ -88,6 +95,28 @@ func (c *Config) validate() error {
 			errs = append(errs, fmt.Errorf("env: invalid variable name %q", k))
 		}
 	}
+	// Where each variable is set, to find one that is set twice.
+	setIn := map[string]string{}
+	for k := range c.Env {
+		setIn[k] = "env"
+	}
+	for _, name := range sortedKeys(c.SecretEnv) {
+		if err := secret.CheckName(name); err != nil {
+			errs = append(errs, fmt.Errorf("secret_env: %w", err))
+		}
+		at := "secret_env." + name
+		for _, k := range sortedKeys(c.SecretEnv[name]) {
+			if !validName(k) {
+				errs = append(errs, fmt.Errorf("%s: invalid variable name %q", at, k))
+				continue
+			}
+			if other, ok := setIn[k]; ok {
+				errs = append(errs, fmt.Errorf("%s: %s is also set in %s", at, k, other))
+				continue
+			}
+			setIn[k] = at
+		}
+	}
 	for i, m := range c.Mounts {
 		if m.Source == "" || m.Target == "" {
 			errs = append(errs, fmt.Errorf("mounts[%d]: source and target are required", i))
@@ -119,6 +148,11 @@ func (c *Config) interpolated() []field {
 	for _, k := range sortedKeys(c.Env) {
 		fs = append(fs, field{"env." + k, c.Env[k], func(c *Config, v string) { c.Env[k] = v }})
 	}
+	for _, name := range sortedKeys(c.SecretEnv) {
+		for _, k := range sortedKeys(c.SecretEnv[name]) {
+			fs = append(fs, field{"secret_env." + name + "." + k, c.SecretEnv[name][k], func(c *Config, v string) { c.SecretEnv[name][k] = v }})
+		}
+	}
 	for i, m := range c.Mounts {
 		fs = append(fs,
 			field{fmt.Sprintf("mounts[%d].source", i), m.Source, func(c *Config, v string) { c.Mounts[i].Source = v }},
@@ -146,12 +180,18 @@ func (c *Config) HostVariables() []string {
 // Expand returns a copy of the config with all variables interpolated and
 // mount sources resolved: a source may start with ~/ for homeDir, relative
 // sources are an error. Mount targets must be absolute and must not be
-// /work, /state or below them.
-func (c *Config) Expand(vars Vars, homeDir string) (*Config, error) {
+// /work, /state or below them. secrets names the secrets that apply to the
+// crannog: the variables secret_env sets for them are added to Env, and
+// the copy's SecretEnv is empty.
+func (c *Config) Expand(vars Vars, homeDir string, secrets []string) (*Config, error) {
 	out := *c
-	out.Env = make(map[string]string, len(c.Env))
-	for k, v := range c.Env {
-		out.Env[k] = v
+	out.Env = maps.Clone(c.Env)
+	if out.Env == nil {
+		out.Env = map[string]string{}
+	}
+	out.SecretEnv = make(map[string]map[string]string, len(c.SecretEnv))
+	for name, env := range c.SecretEnv {
+		out.SecretEnv[name] = maps.Clone(env)
 	}
 	out.Mounts = append([]Mount(nil), c.Mounts...)
 
@@ -167,6 +207,12 @@ func (c *Config) Expand(vars Vars, homeDir string) (*Config, error) {
 	if len(errs) > 0 {
 		return nil, fmt.Errorf("config.yml: %w", errors.Join(errs...))
 	}
+	for name, env := range out.SecretEnv {
+		if slices.Contains(secrets, name) {
+			maps.Copy(out.Env, env)
+		}
+	}
+	out.SecretEnv = nil
 
 	for i := range out.Mounts {
 		m := &out.Mounts[i]

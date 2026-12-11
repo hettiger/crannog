@@ -15,6 +15,7 @@ import (
 	"github.com/hettiger/crannog/internal/keychain"
 	"github.com/hettiger/crannog/internal/runtime"
 	"github.com/hettiger/crannog/internal/secret"
+	"github.com/hettiger/crannog/internal/setup"
 	"github.com/hettiger/crannog/internal/testfs"
 	"github.com/hettiger/crannog/internal/testgit"
 	"github.com/hettiger/crannog/internal/ui"
@@ -538,4 +539,124 @@ func TestApplyWithAStoppedProxy(t *testing.T) {
 	assert.NotContains(t, f.out.String(), "Gave the proxy")
 	assert.Nil(t, f.proxySecrets(tg))
 	assert.Empty(t, f.rt.callsWith("exec "+tg.names.Proxy))
+}
+
+// secretEnvSetup is the default setup with secret_env replaced by block.
+func secretEnvSetup(t *testing.T, block string) setup.Setup {
+	s := defaultSetup(t)
+	cfg := string(s[setup.ConfigFile].Data)
+	if start := strings.Index(cfg, "\nsecret_env:\n"); start >= 0 {
+		end := strings.Index(cfg[start:], "\nmounts:\n")
+		require.Positive(t, end)
+		cfg = cfg[:start] + cfg[start+end:]
+	}
+	return with(s, setup.ConfigFile, cfg+block)
+}
+
+const tokenSecretEnv = `secret_env:
+  agent-token:
+    AGENT_TOKEN: placeholder
+  api-key:
+    API_KEY: ${API_PLACEHOLDER:-sk-proxy}
+`
+
+// secret_env sets a variable only while its secret applies to the
+// crannog. Setting or unsetting the secret rebuilds nothing; apply and a
+// checkout without running sessions rebuild the crannog with the
+// variables, once (ADR 0033).
+func TestSecretEnvFollowsTheSecrets(t *testing.T) {
+	f := newFixture(t)
+	stubHelper(t)
+	s := secretEnvSetup(t, tokenSecretEnv)
+	writeSetup(t, f.dir, s)
+	tg := f.existing("main", s)
+	env := func() string { return strings.Join(f.rt.specs[tg.names.Container].Env, "\n") }
+	assert.NotContains(t, env(), "AGENT_TOKEN", "no secret, no variable")
+
+	// A secret without variables changes nothing.
+	f.set("github-token", secret.Global, "", "gh")
+	f.out.Reset()
+	require.NoError(t, f.m.Apply(""))
+	assert.Contains(t, f.out.String(), "is up to date")
+	assert.Empty(t, f.rt.callsWith("delete"))
+
+	f.out.Reset()
+	f.set("agent-token", secret.Global, "", "tok")
+	assert.Contains(t, f.out.String(), "✓ agent-token is set globally\n"+
+		"Environment variables a setup sets for agent-token take effect with crannog apply\n")
+	assert.Empty(t, f.rt.calls, "set rebuilds nothing")
+
+	f.out.Reset()
+	require.NoError(t, f.m.Apply(""), f.out.String())
+	assert.Contains(t, f.out.String(), "The crannog was created with other values than config.yml gives now, e.g. from your environment or your secrets; it is rebuilt with them")
+	assert.Len(t, f.rt.callsWith("delete "+tg.names.Container), 1)
+	assert.Contains(t, env(), "AGENT_TOKEN=placeholder")
+	assert.NotContains(t, env(), "API_KEY")
+	assert.Empty(t, f.prompt.asked, "no session runs: nothing to ask")
+
+	// Unchanged secrets: a warm start, again and again.
+	for range 2 {
+		f.rt.calls = nil
+		_, err := f.m.Checkout("", []string{"true"})
+		require.NoError(t, err, f.out.String())
+		assert.Empty(t, f.rt.callsWith("delete"))
+		assert.Contains(t, env(), "AGENT_TOKEN=placeholder")
+	}
+
+	// A more specific level of the same secret changes no variable.
+	f.set("agent-token", secret.Repository, "", "repo-tok")
+	f.rt.calls = nil
+	_, err := f.m.Checkout("", []string{"true"})
+	require.NoError(t, err, f.out.String())
+	assert.Empty(t, f.rt.callsWith("delete"))
+
+	f.out.Reset()
+	require.NoError(t, f.m.UnsetSecret("agent-token", nil, ""))
+	assert.Equal(t, 1, strings.Count(f.out.String(),
+		"Environment variables a setup sets for agent-token take effect with crannog apply\n"), "once per name")
+	assert.Empty(t, f.rt.callsWith("delete"), "unset rebuilds nothing")
+	f.rt.calls = nil
+	_, err = f.m.Checkout("", []string{"true"})
+	require.NoError(t, err, f.out.String())
+	assert.Len(t, f.rt.callsWith("delete "+tg.names.Container), 1, "a checkout without running sessions rebuilds")
+	assert.NotContains(t, env(), "AGENT_TOKEN")
+}
+
+// The variables of a secret set for another crannog do not apply.
+func TestSecretEnvOfAnotherCrannog(t *testing.T) {
+	f := newFixture(t)
+	s := secretEnvSetup(t, tokenSecretEnv)
+	writeSetup(t, f.dir, s)
+	main := f.existing("main", s)
+	feature := f.existing("feature/x", s)
+	f.set("api-key", secret.Crannog, "feature/x", "key")
+	f.out.Reset()
+	require.NoError(t, f.m.Apply(""))
+	assert.Contains(t, f.out.String(), "is up to date")
+	assert.NotContains(t, strings.Join(f.rt.specs[main.names.Container].Env, "\n"), "API_KEY")
+
+	testgit.Git(t, f.dir, "add", ".crannog")
+	testgit.Git(t, f.dir, "commit", "-m", "setup")
+	testgit.Git(t, f.dir, "branch", "feature/x")
+	require.NoError(t, f.m.Apply("feature/x"), f.out.String())
+	assert.Contains(t, f.rt.specs[feature.names.Container].Env, "API_KEY=sk-proxy")
+}
+
+// Only a setup with secret_env reads crannog's keychain to expand
+// config.yml; one that cannot be opened is then an error.
+func TestSecretEnvReadsTheKeychainOnlyWhenUsed(t *testing.T) {
+	f := newFixture(t)
+	without := secretEnvSetup(t, "")
+	f.set("a", secret.Global, "", "v")
+	f.existing("main", without)
+	writeSetup(t, f.dir, without)
+	f.kc.noLogin = true
+
+	require.NoError(t, f.m.Apply(""), f.out.String())
+	assert.Contains(t, f.out.String(), "is up to date")
+
+	// Reported before the approval the changed setup needs.
+	writeSetup(t, f.dir, secretEnvSetup(t, tokenSecretEnv))
+	assert.ErrorIs(t, f.m.Apply(""), keychain.ErrNoLoginItem)
+	assert.Empty(t, f.prompt.asked)
 }

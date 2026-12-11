@@ -70,9 +70,10 @@ branches.
    volume is empty. A missing work volume is an error that points to
    `crannog destroy`
    ([ADR 0021](../decisions/0021-crannog-state-on-the-host.md)).
-   Without running sessions, reads the host variables of `config.yml`: an
-   unset one is an error, and other values than the containers were
-   created with mean a rebuild, which crannog announces
+   Without running sessions, reads the host variables of `config.yml`
+   and, with `secret_env`, which secrets apply: an unset variable is an
+   error, and other values than the containers were created with mean a
+   rebuild, which crannog announces
    ([setup](setup.md#variables)). Next to running sessions it reads them
    only for a rebuild.
    If `.crannog/` differs from the crannog's copy, asks

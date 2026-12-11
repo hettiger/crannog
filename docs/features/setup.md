@@ -43,6 +43,9 @@ proxy:
   image: docker.io/ironsh/iron-proxy:0.61.0@sha256:...
 env:
   HTTPS_PROXY: ${CRANNOG_PROXY_URL}
+secret_env:
+  claude-subscription-token:
+    CLAUDE_CODE_OAUTH_TOKEN: sk-ant-oat01-proxy-claude-subscription-token
 mounts:
   - source: ${CRANNOG_CA_DIR}
     target: /etc/crannog
@@ -53,6 +56,14 @@ mounts:
   `container` as `--cpus` and `--memory`.
 - A mount's `source` is absolute or starts with `~/`, and must exist. Its
   `target` is absolute and not `/work`, `/state` or below them.
+- `secret_env` maps a [secret](secret.md)'s name to variables that are
+  set in the crannog only if the secret applies to it, on any level:
+  placeholders the proxy swaps for the secret
+  ([`iron-proxy.yaml`](#iron-proxyyaml)). Secrets without variables need
+  no entry. A name that cannot name a secret is an error, and so is a
+  variable set under `env` and `secret_env`, or under two secrets.
+  Without crannog's keychain, no secret applies; a `config.yml` without
+  `secret_env` never reads it.
 - `crannog checkout -- command...` replaces `session.command`.
 
 ### Variables
@@ -70,14 +81,19 @@ Interpolation supports exactly `$VAR`, `${VAR}`, `${VAR:-default}` and `$$`;
 any other `$` is an error, and a default cannot contain `$`. An unknown
 `CRANNOG_*` variable and an unset variable without a default are errors.
 
-Variables from the host are read when the crannog is built or rebuilt, by
-every `crannog apply` and by a checkout without running sessions. An unset
-one is reported before any approval or confirmation. If the values differ
-from those the crannog's containers were created with, the crannog is
-rebuilt with them, like `docker compose up` recreates a container; crannog
-compares a checksum of the interpolated `config.yml`, kept in the
-crannog's `config-checksum` file. A checkout next to running sessions reads no host
-variables and joins the crannog as it runs.
+Values under `secret_env` are interpolated too, also for secrets that do
+not apply; errors name them as `secret_env.<secret>.<VAR>`.
+
+Variables from the host, and which secrets apply to the crannog, are read
+when the crannog is built or rebuilt, by every `crannog apply` and by a
+checkout without running sessions. An unset variable, or crannog's
+keychain failing to open, is reported before any approval or
+confirmation. If the values differ from those the crannog's containers
+were created with, the crannog is rebuilt with them, like
+`docker compose up` recreates a container; crannog compares a checksum of
+the interpolated `config.yml`, with the variables of the secrets that
+apply, kept in the crannog's `config-checksum` file. A checkout next to
+running sessions reads neither and joins the crannog as it runs.
 
 The managed instructions block
 ([ADR 0029](../decisions/0029-managed-instructions-block.md)) is written
@@ -122,7 +138,9 @@ A secret is read as a file, `/run/secrets/<name>`, which
 `crannog secret set` provides. Every rule that adds a secret to requests
 sets `require_tls: true`: a request over plain HTTP then keeps its
 placeholder. crannog does not check this; the default preset's
-`iron-proxy.yaml` does it for Claude Code's subscription token.
+`iron-proxy.yaml` does it for Claude Code's subscription token. A
+placeholder goes under `secret_env` in `config.yml`, so that the crannog
+has it only while the proxy has a secret to swap it for.
 
 ### Setup hash
 

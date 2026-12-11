@@ -214,17 +214,30 @@ func (m *Manager) approvedConfig(hash string) (setup.Setup, *config.Config, erro
 }
 
 // loadApproved reads an approved setup and its config.yml, interpolated
-// with the host's current environment, for a build or rebuild.
+// with the host's current environment and the secrets that apply, for a
+// build or rebuild.
 func (m *Manager) loadApproved(t *target, hash string) (setup.Setup, *config.Config, error) {
 	s, c, err := m.approvedConfig(hash)
 	if err != nil {
 		return nil, nil, err
 	}
-	c, err = c.Expand(m.vars(t), m.UserHome)
+	c, err = m.expand(t, c)
 	if err != nil {
 		return nil, nil, err
 	}
 	return s, c, nil
+}
+
+// expand interpolates a crannog's config.yml with the host's current
+// environment and adds the variables of the secrets that apply to the
+// crannog. Every expansion for a crannog goes through it, so that review
+// and a build or rebuild see the same values.
+func (m *Manager) expand(t *target, c *config.Config) (*config.Config, error) {
+	secrets, err := m.appliedSecrets(t, c)
+	if err != nil {
+		return nil, err
+	}
+	return c.Expand(m.vars(t), m.UserHome, secrets)
 }
 
 // status is the runtime state of a crannog's containers.

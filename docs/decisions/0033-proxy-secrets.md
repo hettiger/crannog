@@ -49,6 +49,18 @@ found by programs that scan for secrets and ends up in backups.
   removes the others and reloads the proxy, whenever what applies to a
   running proxy changes ([secret](../features/secret.md#the-proxy)).
   Plaintext exists only in the proxy's memory.
+- **Variables for set secrets, `secret_env`:** a setup can name
+  environment variables per secret, set in a crannog only while the secret
+  applies to it on any level ([setup](../features/setup.md#configyml)).
+  An agent that sends no request without a credential, such as Claude
+  Code, needs its placeholder exactly when the secret is set: with it, the
+  proxy logs it in; without it, its own login works. They belong in the
+  setup, next to the rule in `iron-proxy.yaml` that swaps the placeholder.
+  They are part of the container's environment, like `env`: a change of
+  which of them apply takes effect with a rebuild by `apply` or a checkout
+  without running sessions ([ADR 0022](0022-rebuilds.md)). `secret set`
+  and `unset` rebuild nothing and end no session; they always say that
+  such variables take effect with `crannog apply`.
 - **Claude Code's subscription token in the default preset:** the
   default preset sets its placeholder `CLAUDE_CODE_OAUTH_TOKEN` and the
   rule for the secret `claude-subscription-token`
@@ -92,6 +104,20 @@ keychain in Seatbelt without a dialog.
 - **Setting the placeholder only when the secret applies to the
   crannog:** both kinds of login would work, but setting or unsetting the
   secret would change the crannog's environment and need a restart.
+- **iron-proxy's `inject` instead of `replace`, without a placeholder:**
+  iron-proxy skips an `inject` whose file is missing, but Claude Code
+  sends no request without a credential, so the secret alone would no
+  longer log it in.
+- **`secret_env` in the global configuration:** a variable without the
+  repository's rule in `iron-proxy.yaml` would send the placeholder
+  upstream and keep the agent's own login from working.
+- **Setting the variables per session (`container exec --env`):** SSH
+  sessions get the container's environment; more complexity than a
+  rebuild is worth.
+- **`secret set` rebuilding running crannogs or ending sessions:** a
+  surprising side effect of storing a token.
+- **Listing the crannogs whose environment a `secret set` changes:** it
+  would read every crannog's setup.
 - **Checking that `iron-proxy.yaml` uses a secret:** crannog would have to
   understand iron-proxy's rule format.
 - **Reading values with `security -w`:** it prints a value that is not

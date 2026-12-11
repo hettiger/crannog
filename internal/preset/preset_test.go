@@ -61,7 +61,7 @@ func TestBundledDefault(t *testing.T) {
 	_, err = c.Expand(config.Vars{Crannog: map[string]string{
 		config.AgentsDir: "/a", config.CacheDir: "/c", config.CADir: "/ca",
 		config.SharedDir: "/s", config.RepoDir: "/work/r", config.ProxyURL: config.ProxyURLValue,
-	}}, "/Users/me")
+	}}, "/Users/me", nil)
 	require.NoError(t, err)
 }
 
