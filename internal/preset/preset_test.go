@@ -58,11 +58,28 @@ func TestBundledDefault(t *testing.T) {
 	c, err := config.Parse(s[setup.ConfigFile].Data)
 	require.NoError(t, err)
 	assert.Empty(t, c.HostVariables(), "the default preset reads nothing from the host")
-	_, err = c.Expand(config.Vars{Crannog: map[string]string{
+	vars := config.Vars{Crannog: map[string]string{
 		config.AgentsDir: "/a", config.CacheDir: "/c", config.CADir: "/ca",
 		config.SharedDir: "/s", config.RepoDir: "/work/r", config.ProxyURL: config.ProxyURLValue,
-	}}, "/Users/me", nil)
+	}}
+	e, err := c.Expand(vars, "/Users/me", nil)
 	require.NoError(t, err)
+	assert.NotContains(t, e.Env, "CLAUDE_CODE_OAUTH_TOKEN", "without the secret, /login works")
+	assert.NotContains(t, e.Env, "OPENAI_API_KEY")
+
+	e, err = c.Expand(vars, "/Users/me", []string{"claude-subscription-token", "openai-api-key"})
+	require.NoError(t, err)
+	assert.Equal(t, "sk-ant-oat01-proxy-claude-subscription-token", e.Env["CLAUDE_CODE_OAUTH_TOKEN"])
+	assert.Equal(t, "sk-proxy-openai-api-key", e.Env["OPENAI_API_KEY"])
+
+	// iron-proxy.yaml swaps each placeholder for its secret.
+	proxy := string(s[setup.ProxyFile].Data)
+	for name, env := range c.SecretEnv {
+		assert.Contains(t, proxy, "path: /run/secrets/"+name+" }", name)
+		for _, placeholder := range env {
+			assert.Contains(t, proxy, "proxy_value: "+placeholder+"\n", name)
+		}
+	}
 }
 
 func TestPublish(t *testing.T) {

@@ -3,7 +3,8 @@
 #
 # crannog always attaches two volumes, /work (the repository) and /state
 # (agent state of this crannog only), and the proxy as the only network.
-# The crannog's environment contains only what env sets below.
+# The crannog's environment contains only what env and secret_env set
+# below.
 #
 # Values can use variables, written like in Docker Compose: $VAR, ${VAR},
 # ${VAR:-default}, $$ for a literal $. CRANNOG_* variables come from crannog:
@@ -49,14 +50,6 @@ env:
   NODE_EXTRA_CA_CERTS: /etc/crannog/ca.crt
   CODEX_CA_CERTIFICATE: /etc/crannog/ca.crt
 
-  # Claude Code's subscription token, from `claude setup-token`, never
-  # enters the crannog: Claude Code sends this placeholder, the proxy swaps
-  # it for the secret claude-subscription-token (see iron-proxy.yaml).
-  # Set it on the host with crannog secret set claude-subscription-token.
-  # The placeholder starts like a real token, as Claude Code checks the
-  # prefix in places. It takes precedence over a login in the agent home.
-  CLAUDE_CODE_OAUTH_TOKEN: sk-ant-oat01-proxy-claude-subscription-token
-
   # Agent homes: login, settings and history, shared by all crannogs.
   CLAUDE_CONFIG_DIR: /home/agent/.crannog/agents/claude
   CODEX_HOME: /home/agent/.crannog/agents/codex
@@ -81,6 +74,22 @@ env:
   # does not allow storage.googleapis.com, where toolchains come from. A
   # newer go line in go.mod needs GO_VERSION raised in the Dockerfile.
   GOTOOLCHAIN: local
+
+# Set only in crannogs for which the secret is set (crannog secret set).
+# Tokens never enter the crannog: the agent sends the placeholder, the
+# proxy swaps it for the secret (see iron-proxy.yaml). Without the secret,
+# the variable is not set and the agent's own login works, e.g. /login.
+# Setting or unsetting a secret takes effect with `crannog apply`, or with
+# the next checkout without running sessions: both rebuild the crannog.
+secret_env:
+  # Claude Code's subscription token, from `claude setup-token`. The
+  # placeholder starts like a real token, as Claude Code checks the prefix
+  # in places. It takes precedence over a login in the agent home.
+  claude-subscription-token:
+    CLAUDE_CODE_OAUTH_TOKEN: sk-ant-oat01-proxy-claude-subscription-token
+  # An OpenAI API key, e.g. for Codex.
+  openai-api-key:
+    OPENAI_API_KEY: sk-proxy-openai-api-key
 
 mounts:
   # Shared by all crannogs of this repository. The agents' instructions

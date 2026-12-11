@@ -47,22 +47,37 @@ digit and has at most 128 characters. `iron-proxy.yaml` uses it as
 The token never enters the crannog: the crannog has only a placeholder,
 the proxy swaps it for the secret. The [default preset](default-preset.md)
 works this way, so with it, steps 1 and 2 are all there is to do; steps 3
-and 4 are for a setup of your own.
+and 4 are for a setup of your own. Without the secret, Claude Code logs in
+with `/login` instead.
 
 1. Create the token with `claude setup-token`. It needs no host
    installation: run it in a crannog, e.g. with
    `crannog checkout -- zsh`, which opens a shell instead of the session
-   command, also while the placeholder is set. It prints the token once;
-   copy it.
+   command. It prints the token once; copy it.
 2. Set it on the host: `crannog secret set claude-subscription-token`
-   (hidden input, or a pipe).
-3. Name the placeholder in `config.yml` as `CLAUDE_CODE_OAUTH_TOKEN`. It
-   must start like a real token (`sk-ant-oat01-`), as Claude Code checks
-   the prefix in places. It takes precedence over a login in the agent
-   home: to log in with `/login` instead, leave it out.
+   (hidden input, or a pipe). The crannog gets the placeholder with
+   [apply](apply.md), or with the next checkout without running sessions;
+   both rebuild it. `crannog secret unset` takes it away the same way.
+3. Name the placeholder in `config.yml` under `secret_env`, so that the
+   crannog has it only while the secret applies to it
+   ([setup](setup.md#configyml)):
+
+   ```yaml
+   secret_env:
+     claude-subscription-token:
+       CLAUDE_CODE_OAUTH_TOKEN: sk-ant-oat01-proxy-claude-subscription-token
+   ```
+
+   It must start like a real token (`sk-ant-oat01-`), as Claude Code
+   checks the prefix in places. It takes precedence over a login in the
+   agent home.
 4. Add the rule above to `iron-proxy.yaml`, for `api.anthropic.com` and
    `mcp-proxy.anthropic.com` (claude.ai's connectors), and
    [apply](apply.md) the changes.
+
+The default preset does the same for an OpenAI API key: the secret
+`openai-api-key`, the placeholder `OPENAI_API_KEY` and a rule for
+`api.openai.com`.
 
 ## Behavior
 

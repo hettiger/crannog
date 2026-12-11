@@ -39,9 +39,12 @@ your login keychain that crannog needs to store tokens.
 > From a checkout, `make install` installs the checkout's code. Details:
 > [install](docs/features/install.md).
 
-### Before the first session: Claude Code's token
+### Logging in
 
-**Without this step, Claude Code fails as unauthorized.** Its token
+Claude Code works out of the box: log in with `/login` in the first
+session, and all crannogs share the login.
+
+To skip the login, give the proxy your subscription token instead. It
 stays out of the crannogs: the proxy swaps a placeholder for it. Create
 the token in a crannog:
 
@@ -56,9 +59,10 @@ Then set it once for all crannogs, on your Mac:
 crannog secret set claude-subscription-token   # paste the token
 ```
 
-> To log in with `/login` instead, write the default setup to the
-> repository with `crannog preset publish default` and remove
-> `CLAUDE_CODE_OAUTH_TOKEN` from `.crannog/config.yml`.
+New crannogs get the placeholder right away, existing ones with
+`crannog apply` or their next `checkout` when no session runs, which
+rebuild them. An OpenAI API key, e.g. for Codex, works the same way as
+the secret `openai-api-key`.
 
 ### Optional extras
 
