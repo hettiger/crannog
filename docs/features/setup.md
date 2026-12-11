@@ -139,9 +139,9 @@ A secret is read as a file, `/run/secrets/<name>`, which
 sets `require_tls: true`: a request over plain HTTP then keeps its
 placeholder. crannog does not check this; the default preset's
 `iron-proxy.yaml` does it for Claude Code's subscription token and an
-OpenAI API key. A
-placeholder goes under `secret_env` in `config.yml`, so that the crannog
-has it only while the proxy has a secret to swap it for.
+OpenAI API key. A placeholder goes under `secret_env` in `config.yml`, so
+that the crannog has it only while the proxy has a secret to swap it
+for.
 
 ### Setup hash
 
