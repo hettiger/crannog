@@ -25,7 +25,9 @@ takes effect with a reload of the proxy.
 - **Other host values:** a crannog whose containers were created with
   other values from the host than the current ones is rebuilt as well,
   by `apply` and by a checkout without running sessions
-  ([ADR 0025](0025-configuration-schema.md)).
+  ([ADR 0025](0025-configuration-schema.md)). Which secrets apply to the
+  crannog counts as such a value: it decides the variables `secret_env`
+  sets ([ADR 0033](0033-proxy-secrets.md)).
 - **Image first:** crannog builds the new image before it replaces the
   containers. A failing build leaves the old containers in place, so
   the crannog still runs and its work can be fetched.

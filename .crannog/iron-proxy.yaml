@@ -66,7 +66,8 @@ transforms:
       secrets:
         # Claude Code's subscription token from `claude setup-token`, set
         # with crannog secret set claude-subscription-token. The crannog
-        # has the placeholder as CLAUDE_CODE_OAUTH_TOKEN (config.yml).
+        # has the placeholder as CLAUDE_CODE_OAUTH_TOKEN (config.yml) while
+        # the secret is set.
         # Claude Code sends it as a bearer token to the API and to the MCP
         # proxy of claude.ai's connectors.
         - source: { type: file, path: /run/secrets/claude-subscription-token }
@@ -77,6 +78,17 @@ transforms:
             - host: api.anthropic.com
               require_tls: true
             - host: mcp-proxy.anthropic.com
+              require_tls: true
+        # An OpenAI API key, set with crannog secret set openai-api-key.
+        # The crannog has the placeholder as OPENAI_API_KEY (config.yml)
+        # while the secret is set.
+        # Codex sends it as a bearer token to the API.
+        - source: { type: file, path: /run/secrets/openai-api-key }
+          replace:
+            proxy_value: sk-proxy-openai-api-key
+            match_headers: [Authorization]
+          rules:
+            - host: api.openai.com
               require_tls: true
 log:
   level: info

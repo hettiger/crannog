@@ -15,11 +15,16 @@ must not differ between the working tree and a commit with the same files.
 ## Decision
 
 - **Schema:** `session.command`, `resources.cpus` and `resources.memory`,
-  `proxy.image`, `env` and `mounts`. The format is documented in
-  [setup](../features/setup.md).
+  `proxy.image`, `env`, `secret_env` and `mounts`. The format is
+  documented in [setup](../features/setup.md).
   - `session.command` is a string, run by the agent user's login shell.
   - Resources are required and passed to the runtime as they are. crannog
     sets the proxy's resources itself.
+  - `secret_env` maps a secret's name to variables that are set only in
+    crannogs the secret applies to ([ADR 0033](0033-proxy-secrets.md)):
+    a placeholder belongs in the crannog exactly when the proxy has a
+    secret to swap it for. A variable is set in one place only, under
+    `env` or under one secret.
   - Unknown keys are an error.
 - **Variables provided by crannog:** `CRANNOG_*` variables name the host
   paths crannog chooses (agent homes, caches, the crannog's CA directory,
@@ -39,7 +44,7 @@ must not differ between the working tree and a commit with the same files.
   ([ADR 0022](0022-rebuilds.md)). A session next to running ones reads
   none: it joins the crannog as it runs.
 - **Nothing implicit:** the crannog's environment contains only what `env`
-  sets; crannog adds no variables of its own.
+  and `secret_env` set; crannog adds no variables of its own.
 - **Setup hash:** sha256 over a canonical form of the files: sorted paths,
   contents and the executable bit. Symlinks are an error. In the working
   tree, crannog reads the files `git ls-files -co --exclude-standard --
@@ -55,6 +60,8 @@ must not differ between the working tree and a commit with the same files.
   runs in a login shell anyway.
 - **Optional resources with Apple Containers' default (1 GiB, 4 CPUs):**
   too small for agents and builds, and an omitted value looks unlimited.
+- **A condition per variable under `env`** (`{ value: …, if_secret: … }`):
+  values of `env` would be strings or objects.
 - **Only `CRANNOG_*` variables:** safer, but the user cannot pass anything
   from the host explicitly. The approval shows which host variables are
   read.
@@ -76,7 +83,8 @@ must not differ between the working tree and a commit with the same files.
   network.
 - A changed host variable does not change the setup hash and needs no
   approval. It reaches the crannog with the next `apply` or the next
-  checkout without running sessions.
+  checkout without running sessions, as does a change of which secrets
+  apply.
 - The first session of a crannog needs the host variables of its setup; a
   shell without them can only join running sessions.
 - crannog keeps a checksum of the interpolated `config.yml` per crannog

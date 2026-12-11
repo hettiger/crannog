@@ -91,6 +91,12 @@ env:
   NODE_USE_ENV_PROXY: 1
   TOKEN: ${GH_TOKEN}
   OTHER: ${EDITOR:-vi}
+secret_env:
+  claude-subscription-token:
+    CLAUDE_CODE_OAUTH_TOKEN: sk-ant-oat01-proxy-claude-subscription-token
+  openai-api-key:
+    OPENAI_API_KEY: ${OPENAI_PLACEHOLDER:-sk-proxy}
+    OPENAI_BASE_URL: ${OPENAI_URL}
 mounts:
   - source: ${CRANNOG_AGENTS_DIR}
     target: /home/agent/.crannog/agents
@@ -106,19 +112,30 @@ func TestParse(t *testing.T) {
 	assert.Equal(t, "4", c.Resources.CPUs)
 	assert.Equal(t, "4G", c.Resources.Memory)
 	assert.Equal(t, "1", c.Env["NODE_USE_ENV_PROXY"], "scalars are read as written")
-	assert.Equal(t, []string{"EDITOR", "GH_TOKEN"}, c.HostVariables())
+	assert.Equal(t, map[string]map[string]string{
+		"claude-subscription-token": {"CLAUDE_CODE_OAUTH_TOKEN": "sk-ant-oat01-proxy-claude-subscription-token"},
+		"openai-api-key":            {"OPENAI_API_KEY": "${OPENAI_PLACEHOLDER:-sk-proxy}", "OPENAI_BASE_URL": "${OPENAI_URL}"},
+	}, c.SecretEnv)
+	assert.Equal(t, []string{"EDITOR", "GH_TOKEN", "OPENAI_PLACEHOLDER", "OPENAI_URL"}, c.HostVariables(),
+		"also those of secrets that may not apply")
 }
 
 func TestParseErrors(t *testing.T) {
 	tests := map[string]string{
-		"":                             "empty",
-		"unknown: 1":                   "field unknown not found",
-		"session:\n  cmd: x":           "field cmd not found",
-		"resources: {cpus: 1}":         "resources.memory is required",
-		"env: {A: $}":                  "env.A",
-		"env: {\"A-B\": x}":            "invalid variable name",
-		"mounts: [{source: /x}]":       "source and target are required",
-		"mounts: [{target: /x, a: 1}]": "field a not found",
+		"":                                         "empty",
+		"unknown: 1":                               "field unknown not found",
+		"session:\n  cmd: x":                       "field cmd not found",
+		"resources: {cpus: 1}":                     "resources.memory is required",
+		"env: {A: $}":                              "env.A",
+		"env: {\"A-B\": x}":                        "invalid variable name",
+		"mounts: [{source: /x}]":                   "source and target are required",
+		"mounts: [{target: /x, a: 1}]":             "field a not found",
+		"secret_env: {../x: {A: x}}":               "secret_env: \"../x\" cannot name a secret",
+		"secret_env: {s: {\"A-B\": x}}":            "secret_env.s: invalid variable name \"A-B\"",
+		"secret_env: {s: {A: $}}":                  "secret_env.s.A",
+		"secret_env: {s: [A]}":                     "cannot unmarshal",
+		"env: {A: x}\nsecret_env: {s: {A: y}}":     "secret_env.s: A is also set in env",
+		"secret_env: {s: {A: x}, t: {B: y, A: z}}": "secret_env.t: A is also set in secret_env.s",
 	}
 	for in, want := range tests {
 		_, err := Parse([]byte(in))
@@ -130,10 +147,14 @@ func TestExpand(t *testing.T) {
 	c, err := Parse([]byte(valid))
 	require.NoError(t, err)
 
-	_, err = c.Expand(vars(nil), "/Users/me")
+	_, err = c.Expand(vars(nil), "/Users/me", nil)
 	assert.ErrorContains(t, err, "GH_TOKEN is not set")
 
-	e, err := c.Expand(vars(map[string]string{"GH_TOKEN": "t"}), "/Users/me")
+	_, err = c.Expand(vars(map[string]string{"GH_TOKEN": "t"}), "/Users/me", nil)
+	assert.ErrorContains(t, err, "secret_env.openai-api-key.OPENAI_BASE_URL: variable OPENAI_URL is not set",
+		"also for a secret that does not apply")
+
+	e, err := c.Expand(vars(map[string]string{"GH_TOKEN": "t", "OPENAI_URL": "u"}), "/Users/me", nil)
 	require.NoError(t, err)
 	assert.Equal(t, "http://crannog-proxy:8080", e.Env["HTTPS_PROXY"])
 	assert.Equal(t, "t", e.Env["TOKEN"])
@@ -150,7 +171,35 @@ func TestExpand(t *testing.T) {
 		"NODE_USE_ENV_PROXY=1",
 		"OTHER=vi",
 		"TOKEN=t",
-	}, e.EnvList())
+	}, e.EnvList(), "no secret applies")
+	assert.Empty(t, e.SecretEnv)
+}
+
+func TestExpandSecretEnv(t *testing.T) {
+	c, err := Parse([]byte(valid))
+	require.NoError(t, err)
+	v := vars(map[string]string{"GH_TOKEN": "t", "OPENAI_URL": "https://u"})
+
+	e, err := c.Expand(v, "/Users/me", []string{"openai-api-key", "github-token"})
+	require.NoError(t, err)
+	assert.Equal(t, "sk-proxy", e.Env["OPENAI_API_KEY"])
+	assert.Equal(t, "https://u", e.Env["OPENAI_BASE_URL"])
+	assert.NotContains(t, e.Env, "CLAUDE_CODE_OAUTH_TOKEN")
+	assert.Empty(t, e.SecretEnv)
+	assert.Equal(t, "${OPENAI_URL}", c.SecretEnv["openai-api-key"]["OPENAI_BASE_URL"], "original unchanged")
+	assert.NotContains(t, c.Env, "OPENAI_API_KEY", "original unchanged")
+
+	e, err = c.Expand(v, "/Users/me", []string{"claude-subscription-token", "openai-api-key"})
+	require.NoError(t, err)
+	assert.Equal(t, "sk-ant-oat01-proxy-claude-subscription-token", e.Env["CLAUDE_CODE_OAUTH_TOKEN"])
+	assert.Equal(t, "sk-proxy", e.Env["OPENAI_API_KEY"])
+
+	// Without env, the variables of secrets still apply.
+	c, err = Parse([]byte("resources: {cpus: 1, memory: 1G}\nproxy: {image: x}\nsecret_env: {s: {A: x}}"))
+	require.NoError(t, err)
+	e, err = c.Expand(v, "/Users/me", []string{"s"})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"A=x"}, e.EnvList())
 }
 
 func TestExpandMountErrors(t *testing.T) {
@@ -166,12 +215,12 @@ func TestExpandMountErrors(t *testing.T) {
 	for m, want := range tests {
 		c, err := Parse([]byte(base + m))
 		require.NoError(t, err, m)
-		_, err = c.Expand(vars(nil), "/Users/me")
+		_, err = c.Expand(vars(nil), "/Users/me", nil)
 		assert.ErrorContains(t, err, want, m)
 	}
 	c, err := Parse([]byte(base + "  - {source: /data, target: /workspace}"))
 	require.NoError(t, err)
-	_, err = c.Expand(vars(nil), "/Users/me")
+	_, err = c.Expand(vars(nil), "/Users/me", nil)
 	assert.NoError(t, err)
 }
 
@@ -179,11 +228,20 @@ func TestChecksum(t *testing.T) {
 	c, err := Parse([]byte(valid))
 	require.NoError(t, err)
 	sum := func(token string) string {
-		e, err := c.Expand(vars(map[string]string{"GH_TOKEN": token}), "/Users/me")
+		e, err := c.Expand(vars(map[string]string{"GH_TOKEN": token, "OPENAI_URL": "u"}), "/Users/me", nil)
 		require.NoError(t, err)
 		return e.Checksum()
 	}
 	assert.Equal(t, sum("t"), sum("t"))
 	assert.NotEqual(t, sum("t"), sum("u"))
 	assert.NotContains(t, sum("secret"), "secret")
+
+	withSecrets := func(secrets ...string) string {
+		e, err := c.Expand(vars(map[string]string{"GH_TOKEN": "t", "OPENAI_URL": "u"}), "/Users/me", secrets)
+		require.NoError(t, err)
+		return e.Checksum()
+	}
+	assert.Equal(t, withSecrets(), withSecrets("github-token"), "a secret without variables changes nothing")
+	assert.NotEqual(t, withSecrets(), withSecrets("openai-api-key"))
+	assert.Equal(t, withSecrets("openai-api-key", "claude-subscription-token"), withSecrets("claude-subscription-token", "openai-api-key"))
 }

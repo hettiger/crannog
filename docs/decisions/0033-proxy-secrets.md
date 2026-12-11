@@ -49,12 +49,25 @@ found by programs that scan for secrets and ends up in backups.
   removes the others and reloads the proxy, whenever what applies to a
   running proxy changes ([secret](../features/secret.md#the-proxy)).
   Plaintext exists only in the proxy's memory.
-- **Claude Code's subscription token in the default preset:** the
-  default preset sets its placeholder `CLAUDE_CODE_OAUTH_TOKEN` and the
-  rule for the secret `claude-subscription-token`
-  ([default preset](../features/default-preset.md)). The placeholder takes
-  precedence over a login with `/login`: who prefers that uses a preset or
-  setup of their own without it.
+- **Variables for set secrets, `secret_env`:** a setup can name
+  environment variables per secret, set in a crannog only while the secret
+  applies to it on any level ([setup](../features/setup.md#configyml)).
+  An agent that sends no request without a credential, such as Claude
+  Code, needs its placeholder exactly when the secret is set: with it, the
+  proxy logs it in; without it, its own login works. They belong in the
+  setup, next to the rule in `iron-proxy.yaml` that swaps the placeholder.
+  They are part of the container's environment, like `env`: a change of
+  which of them apply takes effect with a rebuild by `apply` or a checkout
+  without running sessions ([ADR 0022](0022-rebuilds.md)). `secret set`
+  and `unset` rebuild nothing and end no session; they always say that
+  such variables take effect with `crannog apply`.
+- **Agent tokens in the default preset:** the default preset sets
+  Claude Code's placeholder `CLAUDE_CODE_OAUTH_TOKEN` through `secret_env`
+  for the secret `claude-subscription-token`, and `OPENAI_API_KEY` for
+  `openai-api-key`, each with its rule
+  ([default preset](../features/default-preset.md)). Both ways to log in
+  Claude Code work without changing the setup: with the secret, no login
+  is needed; without it, `/login` works.
 - **Lifecycle:** `destroy` deletes the crannog's own level. A repository's
   secrets can be removed with it by the id in the service.
 
@@ -89,9 +102,20 @@ keychain in Seatbelt without a dialog.
 - **The subscription token as a commented example in the default
   preset:** a user who relies on the secret cannot start Claude Code in a
   repository without `.crannog/`, short of a preset of their own.
-- **Setting the placeholder only when the secret applies to the
-  crannog:** both kinds of login would work, but setting or unsetting the
-  secret would change the crannog's environment and need a restart.
+- **iron-proxy's `inject` instead of `replace`, without a placeholder:**
+  iron-proxy skips an `inject` whose file is missing, but Claude Code
+  sends no request without a credential, so the secret alone would no
+  longer log it in.
+- **`secret_env` in the global configuration:** a variable without the
+  repository's rule in `iron-proxy.yaml` would send the placeholder
+  upstream and keep the agent's own login from working.
+- **Setting the variables per session (`container exec --env`):** SSH
+  sessions get the container's environment; more complexity than a
+  rebuild is worth.
+- **`secret set` rebuilding running crannogs or ending sessions:** a
+  surprising side effect of storing a token.
+- **Listing the crannogs whose environment a `secret set` changes:** it
+  would read every crannog's setup.
 - **Checking that `iron-proxy.yaml` uses a secret:** crannog would have to
   understand iron-proxy's rule format.
 - **Reading values with `security -w`:** it prints a value that is not
@@ -113,9 +137,11 @@ keychain in Seatbelt without a dialog.
 - Installing with `go install` alone leaves out the login item:
   `secret set` then fails and points to `install.sh`. Without crannog's
   keychain, nothing about secrets runs.
-- With the default preset, Claude Code needs the secret
-  `claude-subscription-token`; without it, its requests fail as
-  unauthorized and `/login` does not help.
+- With the default preset, a new user needs no step before the first
+  session: Claude Code logs in with the secret
+  `claude-subscription-token`, or with `/login` while it is not set.
+  Setting or unsetting the secret takes effect with a rebuild, which ends
+  the crannog's running sessions.
 - Crannogs created before the tmpfs cannot get secrets: they are
   destroyed and checked out again. Nothing is migrated before the first
   release.

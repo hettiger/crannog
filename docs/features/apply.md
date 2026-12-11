@@ -6,8 +6,9 @@
 
 ## Summary
 
-Applies changes to `.crannog/` and to the host variables it reads to the
-crannog of a start branch without opening a session.
+Applies changes to `.crannog/`, to the host variables it reads and to the
+secrets its `secret_env` names to the crannog of a start branch without
+opening a session.
 
 ## Usage
 
@@ -30,9 +31,11 @@ crannog apply [branch] [--yes]
   ([ADR 0036](../decisions/0036-network-subnets.md)). A missing work volume is an error that points to
   `crannog destroy`
   ([ADR 0021](../decisions/0021-crannog-state-on-the-host.md)).
-- Reads the host variables of `config.yml`: an unset one is an error,
-  reported before any question. Other values than the containers were
-  created with mean a rebuild, also when the setup is unchanged
+- Reads the host variables of `config.yml`, and, with `secret_env`, which
+  secrets apply: an unset variable is an error, reported before any
+  question. Other values than the containers were created with, also
+  other variables of `secret_env` after `crannog secret set` or `unset`,
+  mean a rebuild, also when the setup is unchanged
   ([setup](setup.md#variables)).
 - Content not approved before needs an approval (diff to the crannog's
   copy, host variables it reads, whether running sessions end). Without a

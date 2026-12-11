@@ -16,7 +16,8 @@ checked-out one. --global (-g), --repository (-r) and --crannog (-c)
 unset it on one level only. Other repositories and crannogs keep theirs.
 
 The running proxies that used it get the less specific level instead, if
-there is one.`,
+there is one. Environment variables a setup sets for the secret
+(secret_env in config.yml) take effect with crannog apply.`,
 	Example: `  crannog secret unset github-token
   crannog secret unset github-token -r
   crannog secret unset github-token -c feature/x`,

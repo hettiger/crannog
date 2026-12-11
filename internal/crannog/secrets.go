@@ -11,6 +11,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/hettiger/crannog/internal/config"
 	"github.com/hettiger/crannog/internal/home"
 	"github.com/hettiger/crannog/internal/keychain"
 	"github.com/hettiger/crannog/internal/naming"
@@ -154,6 +155,36 @@ func (m *Manager) secretItems() ([]secret.Item, error) {
 		}
 	}
 	return out, nil
+}
+
+// appliedSecrets returns the names of the secrets that apply to the
+// crannog, on any level, for the variables the secret_env of its config.yml
+// sets for them. Only a config.yml with secret_env reads crannog's
+// keychain; without the keychain, no secret applies.
+func (m *Manager) appliedSecrets(t *target, c *config.Config) ([]string, error) {
+	if len(c.SecretEnv) == 0 {
+		return nil, nil
+	}
+	ok, err := m.openKeychain(false)
+	if err != nil || !ok {
+		return nil, err
+	}
+	items, err := m.secretItems()
+	if err != nil {
+		return nil, err
+	}
+	var names []string
+	for _, u := range secret.Resolve(items, t.repoID, t.names.Slug) {
+		names = append(names, u.Name)
+	}
+	return names, nil
+}
+
+// printSecretEnvHint says when a changed secret reaches the variables a
+// setup sets for it: crannog secret set and unset rebuild nothing (ADR
+// 0033).
+func (m *Manager) printSecretEnvHint(name string) {
+	m.UI.Info("Environment variables a setup sets for %s take effect with crannog apply", name)
 }
 
 // checkTmpfsScript prints tmpfs if $1 is a tmpfs: crannog writes secrets
@@ -380,6 +411,7 @@ func (m *Manager) SetSecret(name string, kind secret.Kind, branchArg string, val
 		return err
 	}
 	m.printOverrides(name, sc.level, after)
+	m.printSecretEnvHint(name)
 	return m.propagate(name, []secret.Level{sc.level}, before, after)
 }
 
@@ -499,6 +531,7 @@ func (m *Manager) UnsetSecret(name string, kinds []secret.Kind, branchArg string
 		return errors.Join(append(errs, err)...)
 	}
 	m.printFallback(name, removed, after)
+	m.printSecretEnvHint(name)
 	return errors.Join(append(errs, m.propagate(name, removed, before, after))...)
 }
 

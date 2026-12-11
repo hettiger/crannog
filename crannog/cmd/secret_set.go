@@ -15,7 +15,8 @@ the checked-out one.
 
 crannog asks for the value without showing it. From a pipe, it reads the
 value from stdin, without one trailing newline. The running proxies that
-use the secret get the new value.`,
+use the secret get the new value. Environment variables a setup sets for
+the secret (secret_env in config.yml) take effect with crannog apply.`,
 	Example: `  crannog secret set github-token
   crannog secret set stripe-key -r
   crannog secret set github-token -c feature/x
